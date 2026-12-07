@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clases · Centro de entrenamiento</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-pagina="clases">
+  <nav id="menu"></nav>
+
+  <main id="contenido">
+    <h1>Clases</h1>
+    <p class="subtitulo">Elige las clases a las que quieres ir. Máximo 8 al mes.</p>
+
+    <!-- Contador de clases reservadas por mes -->
+    <section>
+      <h2>Tus clases reservadas</h2>
+      <div id="contadores">Cargando…</div>
+    </section>
+
+    <!-- Horario de próximas clases -->
+    <section>
+      <h2>Próximas clases</h2>
+      <label for="filtro-actividad">Actividad</label>
+      <select id="filtro-actividad">
+        <option value="">Todas</option>
+      </select>
+      <p id="mensaje" class="mensaje"></p>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr><th>Fecha</th><th>Hora</th><th>Actividad</th><th>Nivel</th><th>Entrenador</th><th>Reserva</th></tr>
+          </thead>
+          <tbody id="cuerpo-tabla"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+  <script src="js/comun.js"></script>
+  <script>
+    let usuario;              // el cliente que ha iniciado sesión
+    let clases = [];          // próximas clases (de la tabla clase)
+    let misReservas = new Map();   // codigo_clase -> mi reserva de esa clase
+    let reservadasPorMes = new Map();  // '2026-12' -> nº de reservas confirmadas
+
+    // 1. LEER: próximas clases (con su actividad y su entrenador) y mis reservas.
+    async function cargarDatos() {
+      // "actividad(...)" y "entrenador(...)" traen datos de las tablas
+      // relacionadas, gracias a las claves foráneas de clase.
+      const respuestaClases = await clienteSupabase
+        .from('clase')
+        .select('codigo_clase, fecha, hora_inicio, hora_fin, estado, ' +
+                'actividad(codigo_actividad, nombre, nivel), entrenador(nombre, apellidos)')
+        .gte('fecha', hoyISO())             // solo de hoy en adelante
+        .order('fecha')
+        .order('hora_inicio');
+
+      const respuestaReservas = await clienteSupabase
+        .from('reserva')
+        .select('codigo_clase, estado, clase(fecha)')
+        .eq('dni_cliente', usuario.ficha.dni_cliente);
+
+      const error = respuestaClases.error || respuestaReservas.error;
+      if (error) {
+        mostrarMensaje($('mensaje'), 'No se pudieron cargar las clases: ' + traducirError(error), 'error');
+        return;
+      }
+
+      clases = respuestaClases.data;
+      misReservas = new Map();
+      reservadasPorMes = new Map();
+      for (const reserva of respuestaReservas.data) {
+        misReservas.set(reserva.codigo_clase, reserva);
+        if (reserva.estado === 'confirmada') {
+          // Igual que la base de datos: cuenta el mes de la CLASE, no el de la reserva.
+          const mes = claveMes(reserva.clase.fecha);
+          reservadasPorMes.set(mes, (reservadasPorMes.get(mes) ?? 0) + 1);
+        }
+      }
+
+      rellenarFiltro();
+      pintarContadores();
+      pintarClases();
+    }
+
+    // 2. Contador "X de 8" para el mes actual y los meses que aparecen en el horario.
+    function pintarContadores() {
+      const meses = new Set([claveMes(hoyISO()), ...clases.map((c) => claveMes(c.fecha))]);
+      const contenedor = $('contadores');
+      contenedor.innerHTML = '';
+      for (const mes of [...meses].sort()) {
+        const usadas = reservadasPorMes.get(mes) ?? 0;
+        const parrafo = document.createElement('p');
+        parrafo.className = 'contador';
+        parrafo.textContent = nombreMes(mes) + ': ' + usadas + ' de ' + LIMITE_CLASES_MES + ' clases ';
+        if (usadas >= LIMITE_CLASES_MES) parrafo.appendChild(crearEtiqueta('límite alcanzado', 'error'));
+        contenedor.appendChild(parrafo);
+      }
+    }
+
+    // 3. Desplegable para filtrar por actividad (con las actividades del horario).
+    function rellenarFiltro() {
+      const filtro = $('filtro-actividad');
+      const elegida = filtro.value;
+      filtro.length = 1;                      // deja solo la opción "Todas"
+      const vistas = new Map(clases.map((c) => [c.actividad.codigo_actividad, c.actividad.nombre]));
+      for (const [codigo, nombre] of [...vistas].sort((a, b) => a[1].localeCompare(b[1]))) {
+        filtro.add(new Option(nombre, codigo));
+      }
+      filtro.value = elegida;
+    }
+    $('filtro-actividad').addEventListener('change', pintarClases);
+
+    // 4. Pinta el horario. La última columna depende de la situación de cada clase.
+    function pintarClases() {
+      const filtro = $('filtro-actividad').value;
+      const visibles = clases.filter((c) => !filtro || String(c.actividad.codigo_actividad) === filtro);
+      const cuerpo = $('cuerpo-tabla');
+      cuerpo.innerHTML = '';
+
+      if (visibles.length === 0) {
+        const fila = document.createElement('tr');
+        crearCelda(fila, 'No hay clases programadas.').colSpan = 6;
+        cuerpo.appendChild(fila);
+        return;
+      }
+
+      for (const clase of visibles) {
+        const fila = document.createElement('tr');
+        crearCelda(fila, formatearFecha(clase.fecha), 'nowrap');
+        crearCelda(fila, formatearHora(clase.hora_inicio) + '–' + formatearHora(clase.hora_fin), 'nowrap');
+        crearCelda(fila, clase.actividad.nombre);
+        crearCelda(fila, clase.actividad.nivel);
+        crearCelda(fila, clase.entrenador.nombre + ' ' + clase.entrenador.apellidos);
+        crearCelda(fila, celdaReserva(clase), 'acciones');
+        cuerpo.appendChild(fila);
+      }
+    }
+
+    // Lo que se ve en la columna "Reserva".
+    function celdaReserva(clase) {
+      const caja = document.createElement('div');
+      const reserva = misReservas.get(clase.codigo_clase);
+      const confirmada = reserva?.estado === 'confirmada';
+
+      if (clase.estado === 'cancelada') {
+        caja.appendChild(crearEtiqueta('Clase cancelada', 'error'));
+        // Si tenía reserva, la puede quitar para que no cuente en su límite.
+        if (confirmada) caja.appendChild(crearBoton('Quitar reserva', () => cambiarReserva(clase, 'cancelada')));
+        return caja;
+      }
+      if (confirmada) {
+        caja.appendChild(crearEtiqueta('Reservada', 'ok'));
+        caja.appendChild(crearBoton('Cancelar', () => cambiarReserva(clase, 'cancelada')));
+        return caja;
+      }
+      const usadas = reservadasPorMes.get(claveMes(clase.fecha)) ?? 0;
+      if (usadas >= LIMITE_CLASES_MES) {
+        caja.appendChild(crearEtiqueta('Límite del mes alcanzado'));
+        return caja;
+      }
+      caja.appendChild(crearBoton('Reservar', () => cambiarReserva(clase, 'confirmada'), ''));
+      return caja;
+    }
+
+    // 5. ESCRIBIR: reservar o cancelar.
+    //    - Primera vez que reserva esa clase  -> INSERT de una fila en reserva.
+    //    - Ya tenía una reserva (cancelada)   -> UPDATE del estado de esa fila
+    //      (la clave primaria es dni_cliente + codigo_clase: no puede haber dos).
+    //    El límite de 8 lo comprueba también la base de datos (trigger).
+    async function cambiarReserva(clase, nuevoEstado) {
+      const dni = usuario.ficha.dni_cliente;
+      const yaExiste = misReservas.has(clase.codigo_clase);
+
+      const { error } = yaExiste
+        ? await clienteSupabase.from('reserva')
+            .update({ estado: nuevoEstado })
+            .eq('dni_cliente', dni)
+            .eq('codigo_clase', clase.codigo_clase)
+        : await clienteSupabase.from('reserva')
+            .insert({ dni_cliente: dni, codigo_clase: clase.codigo_clase });
+
+      if (error) {
+        mostrarMensaje($('mensaje'), 'No se pudo: ' + traducirError(error), 'error');
+      } else {
+        const texto = nuevoEstado === 'confirmada' ? 'Reserva hecha: ' : 'Reserva cancelada: ';
+        mostrarMensaje($('mensaje'), texto + clase.actividad.nombre + ', ' + formatearFecha(clase.fecha) + '.', 'ok');
+      }
+      await cargarDatos();                    // volvemos a leer para ver el estado real
+    }
+
+    // Al abrir la página: solo para clientes.
+    (async () => {
+      usuario = await prepararPagina('cliente');
+      if (usuario) cargarDatos();
+    })();
+  </script>
+</body>
+</html>

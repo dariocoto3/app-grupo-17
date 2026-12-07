@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi perfil · Centro de entrenamiento</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-pagina="perfil">
+  <nav id="menu"></nav>
+
+  <main id="contenido">
+    <h1>Mi perfil</h1>
+    <p class="subtitulo" id="explicacion">Cargando…</p>
+
+    <!-- Un único formulario para los tres casos:
+         1) cuenta nueva sin ficha  -> se CREA la ficha de cliente
+         2) cliente                 -> se MODIFICA su ficha
+         3) entrenador              -> se MODIFICA su ficha
+         Algunos campos solo se muestran en un caso (clase "solo-cliente" o
+         "solo-entrenador"). -->
+    <section id="bloque-ficha" class="oculto">
+      <form id="form-ficha">
+        <div class="fila-campos">
+          <div>
+            <label for="dni">DNI</label>
+            <input id="dni" required maxlength="9" pattern="[0-9XYZxyz][0-9]{7}[A-Za-z]"
+                   title="8 números y una letra (o NIE: X/Y/Z, 7 números y una letra)">
+          </div>
+          <div>
+            <label for="email">Email</label>
+            <input id="email" type="email" readonly>
+          </div>
+        </div>
+        <div class="fila-campos">
+          <div>
+            <label for="nombre">Nombre</label>
+            <input id="nombre" required>
+          </div>
+          <div>
+            <label for="apellidos">Apellidos</label>
+            <input id="apellidos" required>
+          </div>
+        </div>
+        <div class="fila-campos">
+          <div>
+            <label for="telefono">Teléfono (opcional)</label>
+            <input id="telefono" type="tel">
+          </div>
+          <div class="solo-cliente">
+            <label for="fecha-nacimiento">Fecha de nacimiento (opcional)</label>
+            <input id="fecha-nacimiento" type="date">
+          </div>
+          <div class="solo-entrenador">
+            <label for="especialidad">Especialidad (opcional)</label>
+            <input id="especialidad">
+          </div>
+        </div>
+        <p class="solo-cliente subtitulo" id="texto-alta"></p>
+        <button type="submit" id="boton-guardar">Guardar</button>
+      </form>
+      <p id="mensaje" class="mensaje"></p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+  <script src="js/comun.js"></script>
+  <script>
+    let usuario;   // quién ha iniciado sesión (lo rellena el arranque)
+
+    // Muestra u oculta los campos que solo tienen sentido para un tipo de usuario.
+    function mostrarCamposDe(rol) {
+      for (const el of document.querySelectorAll('.solo-cliente'))
+        el.classList.toggle('oculto', rol === 'entrenador');
+      for (const el of document.querySelectorAll('.solo-entrenador'))
+        el.classList.toggle('oculto', rol !== 'entrenador');
+    }
+
+    // Rellena el formulario con los datos que ya tenemos.
+    function rellenarFormulario() {
+      const ficha = usuario.ficha;
+      $('email').value = usuario.sesion.user.email;
+
+      if (!ficha) {
+        // Caso 1: cuenta nueva, todavía sin ficha.
+        $('explicacion').textContent =
+          'Completa tus datos para terminar el registro como cliente.';
+        $('boton-guardar').textContent = 'Crear mi ficha';
+        mostrarCamposDe('cliente');
+        return;
+      }
+
+      // Casos 2 y 3: ya tiene ficha. El DNI no se cambia desde aquí.
+      $('dni').value = usuario.rol === 'entrenador' ? ficha.dni_entrenador : ficha.dni_cliente;
+      $('dni').readOnly = true;
+      $('nombre').value = ficha.nombre;
+      $('apellidos').value = ficha.apellidos;
+      $('telefono').value = ficha.telefono ?? '';
+      mostrarCamposDe(usuario.rol);
+
+      if (usuario.rol === 'cliente') {
+        $('explicacion').textContent = 'Estos son tus datos de cliente.';
+        $('fecha-nacimiento').value = ficha.fecha_nacimiento ?? '';
+        $('texto-alta').textContent = 'Cliente desde el ' + formatearFecha(ficha.fecha_alta) + '.';
+      } else {
+        $('explicacion').textContent = 'Estos son tus datos de entrenador.';
+        $('especialidad').value = ficha.especialidad ?? '';
+      }
+    }
+
+    // Guardar: crea la ficha (caso 1) o la modifica (casos 2 y 3).
+    $('form-ficha').addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      const uid = usuario.sesion.user.id;
+      const comunes = {
+        nombre: $('nombre').value.trim(),
+        apellidos: $('apellidos').value.trim(),
+        telefono: $('telefono').value.trim() || null,     // vacío -> null
+      };
+
+      let respuesta;
+      if (!usuario.ficha) {
+        // INSERT en cliente. La política RLS exige usuario_id = mi cuenta.
+        respuesta = await clienteSupabase.from('cliente').insert({
+          ...comunes,
+          dni_cliente: $('dni').value.trim().toUpperCase(),
+          email: usuario.sesion.user.email,
+          fecha_nacimiento: $('fecha-nacimiento').value || null,
+          usuario_id: uid,
+        });
+      } else if (usuario.rol === 'cliente') {
+        respuesta = await clienteSupabase.from('cliente')
+          .update({ ...comunes, fecha_nacimiento: $('fecha-nacimiento').value || null })
+          .eq('usuario_id', uid);
+      } else {
+        respuesta = await clienteSupabase.from('entrenador')
+          .update({ ...comunes, especialidad: $('especialidad').value.trim() || null })
+          .eq('usuario_id', uid);
+      }
+
+      if (respuesta.error) {
+        mostrarMensaje($('mensaje'), 'No se pudo guardar: ' + traducirError(respuesta.error), 'error');
+        return;
+      }
+
+      if (!usuario.ficha) {
+        location.href = 'clases.html';             // recién registrado: ¡a reservar!
+        return;
+      }
+      usuario = await obtenerUsuario();            // recargamos los datos guardados
+      pintarMenu(usuario);
+      mostrarMensaje($('mensaje'), 'Datos guardados.', 'ok');
+    });
+
+    // Al abrir la página: hace falta haber iniciado sesión (con o sin ficha).
+    (async () => {
+      usuario = await prepararPagina('sesion');
+      if (!usuario) return;
+      rellenarFormulario();
+      $('bloque-ficha').classList.remove('oculto');
+    })();
+  </script>
+</body>
+</html>

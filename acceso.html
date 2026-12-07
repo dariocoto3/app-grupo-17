@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acceder · Centro de entrenamiento</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-pagina="acceso">
+  <nav id="menu"></nav>
+
+  <main id="contenido">
+    <h1>Acceder</h1>
+    <p class="subtitulo">Clientes y entrenadores entran por aquí.</p>
+
+    <div class="dos-columnas">
+      <!-- Iniciar sesión: sirve para clientes y entrenadores -->
+      <section>
+        <h2>Iniciar sesión</h2>
+        <form id="form-login">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" required autocomplete="username">
+          <label for="login-password">Contraseña</label>
+          <input id="login-password" type="password" required autocomplete="current-password">
+          <button type="submit">Entrar</button>
+        </form>
+        <p id="mensaje-login" class="mensaje"></p>
+      </section>
+
+      <!-- Crear cuenta: solo para CLIENTES. Los entrenadores los da de alta
+           el administrador desde el panel de Supabase. -->
+      <section>
+        <h2>Crear cuenta de cliente</h2>
+        <form id="form-registro">
+          <label for="registro-email">Email</label>
+          <input id="registro-email" type="email" required autocomplete="email">
+          <label for="registro-password">Contraseña (mínimo 6 caracteres)</label>
+          <input id="registro-password" type="password" required minlength="6" autocomplete="new-password">
+          <button type="submit">Crear cuenta</button>
+        </form>
+        <p id="mensaje-registro" class="mensaje"></p>
+        <p class="subtitulo">Después te pediremos tu DNI y tus datos para completar la ficha.</p>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+  <script src="js/comun.js"></script>
+  <script>
+    // --- Iniciar sesión ----------------------------------------------------
+    $('form-login').addEventListener('submit', async (evento) => {
+      evento.preventDefault();                       // que el navegador no recargue la página
+      mostrarMensaje($('mensaje-login'), 'Comprobando…');
+
+      const { error } = await clienteSupabase.auth.signInWithPassword({
+        email: $('login-email').value.trim(),
+        password: $('login-password').value,
+      });
+      if (error) {
+        mostrarMensaje($('mensaje-login'), traducirError(error), 'error');
+        return;
+      }
+      // Sesión iniciada: averiguamos si es cliente o entrenador y le llevamos a su página.
+      const usuario = await obtenerUsuario();
+      location.href = paginaDeInicio(usuario);
+    });
+
+    // --- Crear cuenta (cliente) ---------------------------------------------
+    $('form-registro').addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      mostrarMensaje($('mensaje-registro'), 'Creando cuenta…');
+
+      const { data, error } = await clienteSupabase.auth.signUp({
+        email: $('registro-email').value.trim(),
+        password: $('registro-password').value,
+        // Si Supabase pide confirmar el email, el enlace del correo nos trae aquí:
+        options: { emailRedirectTo: new URL('perfil.html', location.href).href },
+      });
+      if (error) {
+        mostrarMensaje($('mensaje-registro'), traducirError(error), 'error');
+        return;
+      }
+
+      if (data.session) {
+        // La cuenta ya está activa: vamos a completar la ficha de cliente.
+        location.href = 'perfil.html';
+      } else {
+        // Supabase ha enviado un correo de confirmación.
+        $('form-registro').reset();
+        mostrarMensaje($('mensaje-registro'),
+          'Te hemos enviado un email. Confírmalo y después inicia sesión.', 'ok');
+      }
+    });
+
+    // Al abrir la página: si ya hay sesión, no tiene sentido estar aquí.
+    (async () => {
+      const usuario = await prepararPagina(null);
+      if (usuario.sesion) location.href = paginaDeInicio(usuario);
+    })();
+  </script>
+</body>
+</html>

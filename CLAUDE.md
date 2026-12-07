@@ -39,18 +39,42 @@ Aplicación web para un **centro de entrenamiento**:
 Estos dos valores son **públicos por diseño** y se pueden poner en el
 JavaScript de la web:
 
+La conexión está hecha una sola vez en `js/comun.js`. Cada página carga
+primero la librería desde el CDN y después ese archivo:
+
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script>
-  const clienteSupabase = window.supabase.createClient(
-    'https://abrhjlgknclqcvfoqjxr.supabase.co',
-    'sb_publishable_91gJTboRo8mgOd6RtNX6XA_cmBEuHwV'
-  );
-</script>
+<script src="js/comun.js"></script>
 ```
+
+La variable se llama `clienteSupabase` (no `supabase`), porque la librería ya
+crea una variable global `supabase` y repetir el nombre rompe la página.
 
 Migraciones aplicadas en el proyecto: `001_tablas`, `002_seguridad`,
 `003_funciones_privadas`.
+
+## Pantallas
+
+| Archivo | Quién | Para qué |
+|---|---|---|
+| `index.html` | Todos | Portada y catálogo de actividades |
+| `acceso.html` | Todos | Iniciar sesión / crear cuenta de cliente |
+| `perfil.html` | Con sesión | Completar la ficha de cliente (tras registrarse) o editar la propia |
+| `clases.html` | Cliente | Horario, reservar y cancelar; contador "X de 8" por mes |
+| `mis-reservas.html` | Cliente | Próximas reservas (cancelar / volver a reservar) e historial con asistencia |
+| `mis-pagos.html` | Cliente | Mensualidades pagadas y si el mes actual está pagado |
+| `mis-clases.html` | Entrenador | Proponer, editar, cancelar y borrar sus clases |
+| `asistencia.html?clase=N` | Entrenador | Pasar lista en una de sus clases |
+| `actividades.html` | Entrenador | Crear y editar actividades |
+
+Código común:
+
+- `css/estilos.css`: el aspecto de todas las páginas.
+- `js/comun.js`: la conexión, el menú, la comprobación de quién ha iniciado
+  sesión (`prepararPagina`), fechas en español y los mensajes de error traducidos.
+
+Altas que se hacen desde el panel de Supabase (no desde la web): entrenadores
+(usuario en *Authentication* + fila en `entrenador` con su `usuario_id`) y pagos.
 
 ## Modelo de datos (resumen)
 

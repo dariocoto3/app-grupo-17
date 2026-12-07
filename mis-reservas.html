@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis reservas · Centro de entrenamiento</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-pagina="mis-reservas">
+  <nav id="menu"></nav>
+
+  <main id="contenido">
+    <h1>Mis reservas</h1>
+    <p class="subtitulo">Las clases a las que te has apuntado. Puedes cancelar las que aún no han pasado.</p>
+    <p id="mensaje" class="mensaje"></p>
+
+    <section>
+      <h2>Próximas</h2>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr><th>Fecha</th><th>Hora</th><th>Actividad</th><th>Entrenador</th><th>Estado</th><th></th></tr>
+          </thead>
+          <tbody id="cuerpo-proximas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Historial</h2>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr><th>Fecha</th><th>Hora</th><th>Actividad</th><th>Entrenador</th><th>Estado</th><th>Asistencia</th></tr>
+          </thead>
+          <tbody id="cuerpo-historial"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+  <script src="js/comun.js"></script>
+  <script>
+    let usuario;
+
+    // 1. LEER: mis reservas, cada una con los datos de su clase
+    //    (y de la actividad y el entrenador de esa clase).
+    async function cargarReservas() {
+      const { data, error } = await clienteSupabase
+        .from('reserva')
+        .select('codigo_clase, estado, asistencia, ' +
+                'clase(fecha, hora_inicio, hora_fin, estado, actividad(nombre), entrenador(nombre, apellidos))')
+        .eq('dni_cliente', usuario.ficha.dni_cliente);
+
+      if (error) {
+        mostrarMensaje($('mensaje'), 'No se pudieron cargar: ' + traducirError(error), 'error');
+        return;
+      }
+
+      // Ordenamos por fecha y hora de la clase.
+      data.sort((a, b) => (a.clase.fecha + a.clase.hora_inicio).localeCompare(b.clase.fecha + b.clase.hora_inicio));
+
+      const hoy = hoyISO();
+      pintarTabla($('cuerpo-proximas'), data.filter((r) => r.clase.fecha >= hoy), true);
+      pintarTabla($('cuerpo-historial'), data.filter((r) => r.clase.fecha < hoy).reverse(), false);
+    }
+
+    // 2. Pinta una de las dos tablas. "proximas" indica si se pueden hacer cambios.
+    function pintarTabla(cuerpo, reservas, proximas) {
+      cuerpo.innerHTML = '';
+      if (reservas.length === 0) {
+        const fila = document.createElement('tr');
+        crearCelda(fila, proximas ? 'No tienes reservas próximas.' : 'Todavía no hay historial.').colSpan = 6;
+        cuerpo.appendChild(fila);
+        return;
+      }
+
+      for (const reserva of reservas) {
+        const clase = reserva.clase;
+        const fila = document.createElement('tr');
+        crearCelda(fila, formatearFecha(clase.fecha), 'nowrap');
+        crearCelda(fila, formatearHora(clase.hora_inicio) + '–' + formatearHora(clase.hora_fin), 'nowrap');
+        crearCelda(fila, clase.actividad.nombre);
+        crearCelda(fila, clase.entrenador.nombre + ' ' + clase.entrenador.apellidos);
+        crearCelda(fila, etiquetaEstado(reserva));
+
+        if (proximas) {
+          crearCelda(fila, botonAccion(reserva), 'acciones');
+        } else {
+          const asistio = reserva.estado === 'confirmada' && reserva.asistencia;
+          crearCelda(fila, reserva.estado === 'confirmada' ? (asistio ? 'Sí' : 'No') : '—');
+        }
+        cuerpo.appendChild(fila);
+      }
+    }
+
+    function etiquetaEstado(reserva) {
+      if (reserva.clase.estado === 'cancelada') return crearEtiqueta('Clase cancelada por el centro', 'error');
+      if (reserva.estado === 'confirmada') return crearEtiqueta('Confirmada', 'ok');
+      return crearEtiqueta('Cancelada por ti');
+    }
+
+    function botonAccion(reserva) {
+      if (reserva.estado === 'confirmada') {
+        // También sirve para "quitar" la reserva de una clase cancelada por el centro.
+        return crearBoton('Cancelar reserva', () => cambiarEstado(reserva, 'cancelada'));
+      }
+      if (reserva.clase.estado === 'programada') {
+        return crearBoton('Volver a reservar', () => cambiarEstado(reserva, 'confirmada'));
+      }
+      return '';
+    }
+
+    // 3. ESCRIBIR: cambiar el estado de mi reserva (UPDATE).
+    //    La base de datos vuelve a comprobar el límite de 8 al reactivar.
+    async function cambiarEstado(reserva, nuevoEstado) {
+      const { error } = await clienteSupabase
+        .from('reserva')
+        .update({ estado: nuevoEstado })
+        .eq('dni_cliente', usuario.ficha.dni_cliente)
+        .eq('codigo_clase', reserva.codigo_clase);
+
+      if (error) mostrarMensaje($('mensaje'), 'No se pudo: ' + traducirError(error), 'error');
+      else mostrarMensaje($('mensaje'), nuevoEstado === 'cancelada' ? 'Reserva cancelada.' : 'Reserva confirmada.', 'ok');
+      cargarReservas();
+    }
+
+    (async () => {
+      usuario = await prepararPagina('cliente');
+      if (usuario) cargarReservas();
+    })();
+  </script>
+</body>
+</html>

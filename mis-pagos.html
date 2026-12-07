@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis pagos · Centro de entrenamiento</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-pagina="mis-pagos">
+  <nav id="menu"></nav>
+
+  <main id="contenido">
+    <h1>Mis pagos</h1>
+    <p class="subtitulo">Tus mensualidades. Los pagos los registra el centro.</p>
+
+    <section>
+      <h2>Este mes</h2>
+      <p id="estado-mes" class="contador">Cargando…</p>
+    </section>
+
+    <section>
+      <h2>Historial de pagos</h2>
+      <p id="mensaje" class="mensaje"></p>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr><th>Mensualidad</th><th>Importe</th><th>Método</th><th>Fecha de pago</th></tr>
+          </thead>
+          <tbody id="cuerpo-tabla"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+  <script src="js/comun.js"></script>
+  <script>
+    // Convierte mes (1-12) y año en la misma clave que usamos para los meses: '2026-12'.
+    const claveDe = (pago) => pago.anio + '-' + String(pago.mes).padStart(2, '0');
+
+    // LEER: mis pagos, del más reciente al más antiguo.
+    // (Solo lectura: la política RLS no deja a los clientes crear pagos.)
+    async function cargarPagos(usuario) {
+      const { data, error } = await clienteSupabase
+        .from('pago')
+        .select('*')
+        .eq('dni_cliente', usuario.ficha.dni_cliente)
+        .order('anio', { ascending: false })
+        .order('mes', { ascending: false });
+
+      if (error) {
+        mostrarMensaje($('mensaje'), 'No se pudieron cargar: ' + traducirError(error), 'error');
+        $('estado-mes').textContent = '';
+        return;
+      }
+
+      // ¿Está pagado el mes actual?
+      const mesActual = claveMes(hoyISO());
+      const pagado = data.some((pago) => claveDe(pago) === mesActual);
+      $('estado-mes').textContent = nombreMes(mesActual) + ': ';
+      $('estado-mes').appendChild(pagado
+        ? crearEtiqueta('Pagado', 'ok')
+        : crearEtiqueta('Pendiente de pago', 'error'));
+
+      const cuerpo = $('cuerpo-tabla');
+      cuerpo.innerHTML = '';
+      if (data.length === 0) {
+        const fila = document.createElement('tr');
+        crearCelda(fila, 'Todavía no hay pagos registrados.').colSpan = 4;
+        cuerpo.appendChild(fila);
+        return;
+      }
+      for (const pago of data) {
+        const fila = document.createElement('tr');
+        crearCelda(fila, nombreMes(claveDe(pago)));
+        crearCelda(fila, formatearEuros(pago.importe));
+        crearCelda(fila, pago.metodo_pago);
+        crearCelda(fila, formatearFecha(pago.fecha_pago));
+        cuerpo.appendChild(fila);
+      }
+    }
+
+    (async () => {
+      const usuario = await prepararPagina('cliente');
+      if (usuario) cargarPagos(usuario);
+    })();
+  </script>
+</body>
+</html>

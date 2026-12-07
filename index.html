@@ -3,239 +3,98 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Actividades · Centro de entrenamiento</title>
-
-  <!-- ===================================================================
-       PARTE 1 · ESTILOS (CSS)
-       Solo cambian el aspecto de la página; no afectan a su funcionamiento.
-       =================================================================== -->
-  <style>
-    body {
-      font-family: system-ui, sans-serif;
-      max-width: 760px;
-      margin: 0 auto;
-      padding: 16px;
-      background: #f6f7f9;
-      color: #1d1f23;
-    }
-    h1 { margin-bottom: 4px; }
-    section {
-      background: #fff;
-      border: 1px solid #dde1e6;
-      border-radius: 8px;
-      padding: 16px;
-      margin-top: 16px;
-    }
-    /* Si la tabla no cabe (por ejemplo en un móvil), se desplaza ella sola. */
-    .tabla-scroll { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eceff2; }
-    label { display: block; margin-top: 10px; font-weight: 600; }
-    input, select, textarea {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 6px;
-      margin-top: 4px;
-      font: inherit;
-    }
-    button { margin-top: 12px; padding: 8px 14px; font: inherit; cursor: pointer; }
-    .mensaje { margin-top: 10px; }
-    .error { color: #b3261e; }
-    .ok { color: #1a7f37; }
-    .oculto { display: none; }
-  </style>
+  <title>Inicio · Centro de entrenamiento</title>
+  <link rel="stylesheet" href="css/estilos.css">
 </head>
-<body>
+<body data-pagina="inicio">
+  <nav id="menu"></nav>
 
-  <!-- ===================================================================
-       PARTE 2 · ESTRUCTURA (HTML)
-       Tres bloques: la lista de actividades, el inicio de sesión y el
-       formulario para añadir una actividad nueva.
-       =================================================================== -->
-  <h1>Actividades</h1>
-  <p>Centro de entrenamiento · Grupo 17</p>
+  <main id="contenido">
+    <h1>Centro de entrenamiento</h1>
+    <p class="subtitulo">
+      Con tu mensualidad puedes asistir a hasta <strong>8 clases al mes</strong>.
+      Nuestros entrenadores proponen las clases y tú eliges a cuáles apuntarte.
+    </p>
 
-  <!-- Bloque A: lista de actividades (la ve cualquiera) -->
-  <section>
-    <h2>Actividades disponibles</h2>
-    <p id="estado-lista">Cargando…</p>
-    <div class="tabla-scroll">
-    <table id="tabla-actividades" class="oculto">
-      <thead>
-        <tr>
-          <th>Código</th>
-          <th>Nombre</th>
-          <th>Descripción</th>
-          <th>Duración</th>
-          <th>Nivel</th>
-        </tr>
-      </thead>
-      <tbody id="cuerpo-tabla"></tbody>
-    </table>
-    </div>
-  </section>
+    <!-- Llamada a la acción: cambia según haya sesión o no -->
+    <section id="bloque-bienvenida">
+      <p id="texto-bienvenida">Cargando…</p>
+      <a id="enlace-principal" href="acceso.html"><button type="button">Acceder</button></a>
+    </section>
 
-  <!-- Bloque B: inicio de sesión (solo los entrenadores pueden añadir) -->
-  <section id="bloque-login">
-    <h2>Acceso para entrenadores</h2>
-    <form id="form-login">
-      <label for="email">Email</label>
-      <input id="email" type="email" required autocomplete="username">
-      <label for="password">Contraseña</label>
-      <input id="password" type="password" required autocomplete="current-password">
-      <button type="submit">Iniciar sesión</button>
-    </form>
-    <p id="mensaje-login" class="mensaje"></p>
-  </section>
+    <!-- Catálogo de actividades: lo puede ver cualquiera (política pública) -->
+    <section>
+      <h2>Nuestras actividades</h2>
+      <p id="estado-lista">Cargando…</p>
+      <div class="tabla-scroll">
+        <table id="tabla-actividades" class="oculto">
+          <thead>
+            <tr><th>Actividad</th><th>Descripción</th><th>Duración</th><th>Nivel</th></tr>
+          </thead>
+          <tbody id="cuerpo-tabla"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 
-  <!-- Bloque C: formulario para añadir (se muestra tras iniciar sesión) -->
-  <section id="bloque-nueva" class="oculto">
-    <h2>Añadir actividad</h2>
-    <p>Sesión iniciada como <strong id="usuario-actual"></strong>
-       <button type="button" id="boton-salir">Cerrar sesión</button></p>
-    <form id="form-actividad">
-      <label for="nombre">Nombre</label>
-      <input id="nombre" required>
-      <label for="descripcion">Descripción (opcional)</label>
-      <textarea id="descripcion" rows="2"></textarea>
-      <label for="duracion">Duración (minutos)</label>
-      <input id="duracion" type="number" min="1" required>
-      <label for="nivel">Nivel</label>
-      <select id="nivel" required>
-        <option value="principiante">Principiante</option>
-        <option value="intermedio">Intermedio</option>
-        <option value="avanzado">Avanzado</option>
-      </select>
-      <button type="submit">Guardar actividad</button>
-    </form>
-    <p id="mensaje-actividad" class="mensaje"></p>
-  </section>
-
-  <!-- ===================================================================
-       PARTE 3 · CARGAR SUPABASE DESDE UN CDN
-       Esta línea descarga la librería supabase-js ya preparada. No hay que
-       instalar nada. La versión está fijada para que no cambie sin avisar.
-       =================================================================== -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-
-  <!-- ===================================================================
-       PARTE 4 · LÓGICA (JavaScript)
-       =================================================================== -->
+  <script src="js/comun.js"></script>
   <script>
-    // 4.1 · Conexión. La URL y la publishable key son PÚBLICAS por diseño:
-    //       lo que protege los datos son las políticas RLS de la base de datos.
-    //       (Nunca se pone aquí la secret key.)
-    const SUPABASE_URL = 'https://abrhjlgknclqcvfoqjxr.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_91gJTboRo8mgOd6RtNX6XA_cmBEuHwV';
-    const clienteSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    // Atajo para buscar elementos de la página por su id.
-    const $ = (id) => document.getElementById(id);
-
-    // Muestra un mensaje en verde (ok) o en rojo (error).
-    function mostrarMensaje(elemento, texto, tipo) {
-      elemento.textContent = texto;
-      elemento.className = 'mensaje ' + tipo;
+    // Texto de bienvenida según quién entra.
+    function pintarBienvenida(usuario) {
+      const texto = $('texto-bienvenida');
+      const boton = $('enlace-principal').querySelector('button');
+      if (!usuario.sesion) {
+        texto.textContent = 'Inicia sesión o crea tu cuenta para reservar clases.';
+        boton.textContent = 'Acceder';
+        $('enlace-principal').href = 'acceso.html';
+      } else if (!usuario.rol) {
+        texto.textContent = 'Te falta completar tu ficha para poder reservar.';
+        boton.textContent = 'Completar mi ficha';
+        $('enlace-principal').href = 'perfil.html';
+      } else {
+        texto.textContent = 'Hola, ' + usuario.ficha.nombre + '.';
+        boton.textContent = usuario.rol === 'entrenador' ? 'Ir a mis clases' : 'Ver clases y reservar';
+        $('enlace-principal').href = paginaDeInicio(usuario);
+      }
     }
 
-    // 4.2 · LEER: pide a Supabase todas las actividades y las pinta en la tabla.
+    // Lee las actividades y las pinta en la tabla.
     async function cargarActividades() {
       const { data, error } = await clienteSupabase
         .from('actividad')
         .select('*')
-        .order('codigo_actividad');
+        .order('nombre');
 
       if (error) {
-        mostrarMensaje($('estado-lista'), 'No se pudieron cargar: ' + error.message, 'error');
+        mostrarMensaje($('estado-lista'), 'No se pudieron cargar: ' + traducirError(error), 'error');
+        return;
+      }
+      if (data.length === 0) {
+        $('estado-lista').textContent = 'Todavía no hay actividades.';
         return;
       }
 
       const cuerpo = $('cuerpo-tabla');
-      cuerpo.innerHTML = '';                 // vaciamos la tabla antes de rellenarla
-
-      if (data.length === 0) {
-        $('estado-lista').textContent = 'Todavía no hay actividades.';
-        $('tabla-actividades').classList.add('oculto');
-        return;
-      }
-
+      cuerpo.innerHTML = '';
       for (const actividad of data) {
         const fila = document.createElement('tr');
-        const valores = [
-          actividad.codigo_actividad,
-          actividad.nombre,
-          actividad.descripcion ?? '',
-          actividad.duracion + ' min',
-          actividad.nivel,
-        ];
-        for (const valor of valores) {
-          const celda = document.createElement('td');
-          celda.textContent = valor;         // textContent: nunca se interpreta como HTML
-          fila.appendChild(celda);
-        }
+        crearCelda(fila, actividad.nombre);
+        crearCelda(fila, actividad.descripcion ?? '');
+        crearCelda(fila, actividad.duracion + ' min');
+        crearCelda(fila, actividad.nivel);
         cuerpo.appendChild(fila);
       }
-
       $('estado-lista').textContent = '';
       $('tabla-actividades').classList.remove('oculto');
     }
 
-    // 4.3 · SESIÓN: enseña el login o el formulario según haya sesión o no.
-    function actualizarVistaSesion(sesion) {
-      const conectado = Boolean(sesion);
-      $('bloque-login').classList.toggle('oculto', conectado);
-      $('bloque-nueva').classList.toggle('oculto', !conectado);
-      $('usuario-actual').textContent = conectado ? sesion.user.email : '';
-    }
-
-    $('form-login').addEventListener('submit', async (evento) => {
-      evento.preventDefault();               // evita que el navegador recargue la página
-      const { error } = await clienteSupabase.auth.signInWithPassword({
-        email: $('email').value,
-        password: $('password').value,
-      });
-      if (error) {
-        mostrarMensaje($('mensaje-login'), 'No se pudo iniciar sesión: ' + error.message, 'error');
-      } else {
-        $('form-login').reset();
-        mostrarMensaje($('mensaje-login'), '', '');
-      }
-    });
-
-    $('boton-salir').addEventListener('click', () => clienteSupabase.auth.signOut());
-
-    // Supabase avisa cada vez que se inicia o se cierra la sesión.
-    clienteSupabase.auth.onAuthStateChange((_evento, sesion) => actualizarVistaSesion(sesion));
-
-    // 4.4 · CREAR: envía la actividad nueva a Supabase.
-    $('form-actividad').addEventListener('submit', async (evento) => {
-      evento.preventDefault();
-
-      const nueva = {
-        nombre: $('nombre').value.trim(),
-        descripcion: $('descripcion').value.trim() || null,  // vacío -> null
-        duracion: Number($('duracion').value),
-        nivel: $('nivel').value,
-      };
-
-      const { error } = await clienteSupabase.from('actividad').insert(nueva);
-
-      if (error) {
-        // Si quien ha iniciado sesión no es entrenador, la política RLS lo rechaza.
-        let texto = error.message;
-        if (error.code === '42501') texto = 'Solo los entrenadores pueden añadir actividades.';
-        if (error.code === '23505') texto = 'Ya existe una actividad con ese nombre.';
-        mostrarMensaje($('mensaje-actividad'), 'No se pudo guardar: ' + texto, 'error');
-        return;
-      }
-
-      $('form-actividad').reset();
-      mostrarMensaje($('mensaje-actividad'), 'Actividad guardada.', 'ok');
-      cargarActividades();                   // volvemos a pedir la lista para verla actualizada
-    });
-
-    // 4.5 · Al abrir la página: cargamos la lista.
-    cargarActividades();
+    // Al abrir la página:
+    (async () => {
+      const usuario = await prepararPagina(null);   // página pública
+      pintarBienvenida(usuario);
+      cargarActividades();
+    })();
   </script>
 </body>
 </html>

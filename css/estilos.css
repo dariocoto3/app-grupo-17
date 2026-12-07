@@ -1,0 +1,94 @@
+/* ==========================================================================
+   estilos.css — aspecto común de todas las páginas.
+   Solo cambia cómo se VE la web; no afecta a cómo funciona.
+   ========================================================================== */
+
+/* Colores en un único sitio: si queréis cambiar el tema, se cambia aquí. */
+:root {
+  --fondo: #f6f7f9;
+  --tarjeta: #ffffff;
+  --borde: #dde1e6;
+  --texto: #1d1f23;
+  --suave: #5b6270;
+  --principal: #1f6feb;
+  --error: #b3261e;
+  --ok: #1a7f37;
+  --aviso: #9a6700;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 16px 32px;
+  background: var(--fondo);
+  color: var(--texto);
+  line-height: 1.45;
+}
+
+/* --- Menú de navegación (lo rellena js/comun.js) ------------------------ */
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--borde);
+  margin-bottom: 8px;
+}
+nav .marca { font-weight: 700; margin-right: auto; color: var(--texto); }
+nav a { color: var(--principal); text-decoration: none; }
+nav a.activa { font-weight: 700; text-decoration: underline; }
+nav button { margin: 0; }
+
+/* --- Bloques ------------------------------------------------------------ */
+h1 { margin: 16px 0 4px; }
+.subtitulo { color: var(--suave); margin-top: 0; }
+section {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 16px;
+}
+section h2 { margin-top: 0; }
+
+/* --- Tablas ------------------------------------------------------------- */
+.tabla-scroll { overflow-x: auto; }        /* en móvil se desplaza solo la tabla */
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eceff2; vertical-align: top; }
+td.nowrap { white-space: nowrap; }          /* fechas y horas en una sola línea */
+td.acciones button { margin: 2px 4px 2px 0; }
+
+/* --- Formularios -------------------------------------------------------- */
+label { display: block; margin-top: 10px; font-weight: 600; }
+input, select, textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px;
+  margin-top: 4px;
+  font: inherit;
+}
+input[readonly] { background: #eef0f3; color: var(--suave); }
+input[type="checkbox"] { width: auto; }
+.fila-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 12px; }
+button { margin-top: 12px; padding: 6px 12px; font: inherit; cursor: pointer; }
+button.secundario { background: none; border: 1px solid var(--borde); border-radius: 4px; }
+
+/* --- Mensajes y etiquetas ---------------------------------------------- */
+.mensaje { margin-top: 10px; }
+.error { color: var(--error); }
+.ok { color: var(--ok); }
+.aviso { color: var(--aviso); }
+.oculto { display: none; }
+.etiqueta {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.85em;
+  background: #eef0f3;
+}
+.etiqueta.ok { background: #dafbe1; }
+.etiqueta.error { background: #ffebe9; }
+.contador { font-size: 1.1em; }
+.dos-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 16px; }

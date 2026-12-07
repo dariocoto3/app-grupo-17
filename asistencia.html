@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asistencia · Centro de entrenamiento</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-pagina="mis-clases">
+  <nav id="menu"></nav>
+
+  <main id="contenido">
+    <p><a href="mis-clases.html">← Volver a mis clases</a></p>
+    <h1>Asistencia</h1>
+    <p class="subtitulo" id="datos-clase">Cargando…</p>
+
+    <section>
+      <h2>Clientes apuntados</h2>
+      <p id="resumen" class="contador"></p>
+      <p id="mensaje" class="mensaje"></p>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr><th>Cliente</th><th>Teléfono</th><th>Reserva</th><th>¿Asistió?</th></tr>
+          </thead>
+          <tbody id="cuerpo-tabla"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+  <script src="js/comun.js"></script>
+  <script>
+    // El código de la clase viene en la dirección: asistencia.html?clase=12
+    const codigoClase = Number(new URLSearchParams(location.search).get('clase'));
+
+    // 1. LEER la clase y comprobar que es mía.
+    async function cargarClase(usuario) {
+      const { data, error } = await clienteSupabase
+        .from('clase')
+        .select('fecha, hora_inicio, hora_fin, estado, dni_entrenador, actividad(nombre)')
+        .eq('codigo_clase', codigoClase);
+
+      if (error || data.length === 0) {
+        $('datos-clase').textContent = 'No se ha encontrado la clase.';
+        return false;
+      }
+      const clase = data[0];
+      if (clase.dni_entrenador !== usuario.ficha.dni_entrenador) {
+        // (Aunque se saltara este aviso, la RLS no le dejaría ver ni tocar las reservas.)
+        $('datos-clase').textContent = 'Esta clase la imparte otro entrenador.';
+        return false;
+      }
+      $('datos-clase').textContent = clase.actividad.nombre + ' · ' + formatearFecha(clase.fecha) + ' · ' +
+        formatearHora(clase.hora_inicio) + '–' + formatearHora(clase.hora_fin) +
+        (clase.estado === 'cancelada' ? ' · CLASE CANCELADA' : '');
+      return true;
+    }
+
+    // 2. LEER las reservas de la clase con los datos de cada cliente.
+    //    La RLS deja al entrenador ver las reservas de SUS clases y la ficha
+    //    de los clientes apuntados a ellas.
+    async function cargarReservas() {
+      const { data, error } = await clienteSupabase
+        .from('reserva')
+        .select('dni_cliente, estado, asistencia, cliente(nombre, apellidos, telefono)')
+        .eq('codigo_clase', codigoClase);
+
+      if (error) {
+        mostrarMensaje($('mensaje'), 'No se pudieron cargar: ' + traducirError(error), 'error');
+        return;
+      }
+      data.sort((a, b) => a.cliente.apellidos.localeCompare(b.cliente.apellidos));
+
+      const confirmadas = data.filter((r) => r.estado === 'confirmada');
+      const asistentes = confirmadas.filter((r) => r.asistencia).length;
+      $('resumen').textContent = asistentes + ' de ' + confirmadas.length + ' han asistido';
+
+      const cuerpo = $('cuerpo-tabla');
+      cuerpo.innerHTML = '';
+      if (data.length === 0) {
+        const fila = document.createElement('tr');
+        crearCelda(fila, 'Nadie se ha apuntado a esta clase.').colSpan = 4;
+        cuerpo.appendChild(fila);
+        return;
+      }
+
+      for (const reserva of data) {
+        const fila = document.createElement('tr');
+        crearCelda(fila, reserva.cliente.nombre + ' ' + reserva.cliente.apellidos);
+        crearCelda(fila, reserva.cliente.telefono ?? '');
+        crearCelda(fila, reserva.estado === 'confirmada'
+          ? crearEtiqueta('Confirmada', 'ok') : crearEtiqueta('Cancelada'));
+
+        if (reserva.estado === 'confirmada') {
+          // Casilla de asistencia: al marcarla o desmarcarla se guarda al momento.
+          const casilla = document.createElement('input');
+          casilla.type = 'checkbox';
+          casilla.checked = reserva.asistencia;
+          casilla.setAttribute('aria-label', 'Asistencia de ' + reserva.cliente.nombre);
+          casilla.addEventListener('change', () => guardarAsistencia(reserva, casilla.checked));
+          crearCelda(fila, casilla);
+        } else {
+          crearCelda(fila, '—');
+        }
+        cuerpo.appendChild(fila);
+      }
+    }
+
+    // 3. ESCRIBIR: marcar asistencia (UPDATE de la columna asistencia).
+    //    El trigger proteger_reserva solo deja hacer esto al entrenador de la clase.
+    async function guardarAsistencia(reserva, asistio) {
+      const { error } = await clienteSupabase
+        .from('reserva')
+        .update({ asistencia: asistio })
+        .eq('dni_cliente', reserva.dni_cliente)
+        .eq('codigo_clase', codigoClase);
+
+      if (error) mostrarMensaje($('mensaje'), 'No se pudo guardar: ' + traducirError(error), 'error');
+      else mostrarMensaje($('mensaje'), 'Asistencia guardada.', 'ok');
+      cargarReservas();
+    }
+
+    (async () => {
+      const usuario = await prepararPagina('entrenador');
+      if (!usuario) return;
+      if (await cargarClase(usuario)) cargarReservas();
+    })();
+  </script>
+</body>
+</html>

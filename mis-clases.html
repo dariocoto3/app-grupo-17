@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis clases · Centro de entrenamiento</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-pagina="mis-clases">
+  <nav id="menu"></nav>
+
+  <main id="contenido">
+    <h1>Mis clases</h1>
+    <p class="subtitulo">Propón clases, cancélalas si hace falta y pasa lista.</p>
+
+    <!-- Formulario para crear una clase (o modificarla, en modo edición) -->
+    <section>
+      <h2 id="titulo-form">Proponer una clase</h2>
+      <form id="form-clase">
+        <label for="actividad">Actividad</label>
+        <select id="actividad" required></select>
+        <div class="fila-campos">
+          <div>
+            <label for="fecha">Fecha</label>
+            <input id="fecha" type="date" required>
+          </div>
+          <div>
+            <label for="hora-inicio">Hora de inicio</label>
+            <input id="hora-inicio" type="time" required>
+          </div>
+          <div>
+            <label for="hora-fin">Hora de fin</label>
+            <input id="hora-fin" type="time" required>
+          </div>
+        </div>
+        <button type="submit" id="boton-guardar">Proponer clase</button>
+        <button type="button" id="boton-cancelar-edicion" class="secundario oculto">Cancelar edición</button>
+      </form>
+      <p id="mensaje-form" class="mensaje"></p>
+    </section>
+
+    <!-- Listado de mis clases -->
+    <section>
+      <h2>Clases que imparto</h2>
+      <label><input type="checkbox" id="ver-pasadas"> Ver también las clases pasadas</label>
+      <p id="mensaje" class="mensaje"></p>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr><th>Fecha</th><th>Hora</th><th>Actividad</th><th>Apuntados</th><th>Estado</th><th></th></tr>
+          </thead>
+          <tbody id="cuerpo-tabla"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+  <script src="js/comun.js"></script>
+  <script>
+    let usuario;               // el entrenador que ha iniciado sesión
+    let actividades = [];      // para el desplegable (y su duración)
+    let claseEditando = null;  // null = creando; si no, la clase que se está modificando
+
+    // ---- Formulario -------------------------------------------------------
+
+    // Rellena el desplegable con las actividades.
+    async function cargarActividades() {
+      const { data, error } = await clienteSupabase.from('actividad').select('*').order('nombre');
+      if (error) {
+        mostrarMensaje($('mensaje-form'), 'No se pudieron cargar las actividades: ' + traducirError(error), 'error');
+        return;
+      }
+      actividades = data;
+      const desplegable = $('actividad');
+      desplegable.length = 0;
+      if (data.length === 0) {
+        desplegable.add(new Option('Primero crea una actividad en "Actividades"', ''));
+        return;
+      }
+      for (const a of data) {
+        desplegable.add(new Option(a.nombre + ' (' + a.duracion + ' min, ' + a.nivel + ')', a.codigo_actividad));
+      }
+    }
+
+    // '10:00' + 45 minutos -> '10:45'
+    function sumarMinutos(hora, minutos) {
+      const [h, m] = hora.split(':').map(Number);
+      const total = h * 60 + m + minutos;
+      if (total >= 24 * 60) return '';        // se pasaría de medianoche
+      return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+    }
+
+    // Al elegir hora de inicio o actividad, calculamos la hora de fin con la duración.
+    function calcularHoraFin() {
+      const actividad = actividades.find((a) => String(a.codigo_actividad) === $('actividad').value);
+      if (actividad && $('hora-inicio').value) {
+        $('hora-fin').value = sumarMinutos($('hora-inicio').value, actividad.duracion);
+      }
+    }
+    $('hora-inicio').addEventListener('change', calcularHoraFin);
+    $('actividad').addEventListener('change', calcularHoraFin);
+
+    // Pasa el formulario a "modo edición" con los datos de una clase.
+    function empezarEdicion(clase) {
+      claseEditando = clase;
+      $('actividad').value = clase.codigo_actividad;
+      $('fecha').value = clase.fecha;
+      $('hora-inicio').value = formatearHora(clase.hora_inicio);
+      $('hora-fin').value = formatearHora(clase.hora_fin);
+      $('titulo-form').textContent = 'Modificar clase';
+      $('boton-guardar').textContent = 'Guardar cambios';
+      $('boton-cancelar-edicion').classList.remove('oculto');
+      mostrarMensaje($('mensaje-form'), '');
+      $('titulo-form').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function terminarEdicion() {
+      claseEditando = null;
+      $('form-clase').reset();
+      $('titulo-form').textContent = 'Proponer una clase';
+      $('boton-guardar').textContent = 'Proponer clase';
+      $('boton-cancelar-edicion').classList.add('oculto');
+    }
+    $('boton-cancelar-edicion').addEventListener('click', terminarEdicion);
+
+    // ESCRIBIR: crear (INSERT) o modificar (UPDATE) la clase.
+    // La política RLS solo deja crear/modificar clases con MI dni_entrenador.
+    $('form-clase').addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      const datos = {
+        codigo_actividad: Number($('actividad').value),
+        fecha: $('fecha').value,
+        hora_inicio: $('hora-inicio').value,
+        hora_fin: $('hora-fin').value,
+      };
+
+      const { error } = claseEditando
+        ? await clienteSupabase.from('clase').update(datos).eq('codigo_clase', claseEditando.codigo_clase)
+        : await clienteSupabase.from('clase').insert({ ...datos, dni_entrenador: usuario.ficha.dni_entrenador });
+
+      if (error) {
+        mostrarMensaje($('mensaje-form'), 'No se pudo guardar: ' + traducirError(error), 'error');
+        return;
+      }
+      mostrarMensaje($('mensaje-form'), claseEditando ? 'Clase modificada.' : 'Clase propuesta.', 'ok');
+      terminarEdicion();
+      cargarClases();
+    });
+
+    // ---- Listado ----------------------------------------------------------
+
+    // LEER: mis clases, con su actividad y sus reservas (para contar apuntados).
+    async function cargarClases() {
+      let consulta = clienteSupabase
+        .from('clase')
+        .select('codigo_clase, fecha, hora_inicio, hora_fin, estado, codigo_actividad, ' +
+                'actividad(nombre), reserva(estado)')
+        .eq('dni_entrenador', usuario.ficha.dni_entrenador)
+        .order('fecha')
+        .order('hora_inicio');
+      if (!$('ver-pasadas').checked) consulta = consulta.gte('fecha', hoyISO());
+
+      const { data, error } = await consulta;
+      if (error) {
+        mostrarMensaje($('mensaje'), 'No se pudieron cargar: ' + traducirError(error), 'error');
+        return;
+      }
+
+      const cuerpo = $('cuerpo-tabla');
+      cuerpo.innerHTML = '';
+      if (data.length === 0) {
+        const fila = document.createElement('tr');
+        crearCelda(fila, 'No tienes clases programadas. ¡Propón una arriba!').colSpan = 6;
+        cuerpo.appendChild(fila);
+        return;
+      }
+
+      for (const clase of data) {
+        const apuntados = clase.reserva.filter((r) => r.estado === 'confirmada').length;
+        const fila = document.createElement('tr');
+        crearCelda(fila, formatearFecha(clase.fecha), 'nowrap');
+        crearCelda(fila, formatearHora(clase.hora_inicio) + '–' + formatearHora(clase.hora_fin), 'nowrap');
+        crearCelda(fila, clase.actividad.nombre);
+        crearCelda(fila, String(apuntados));
+        crearCelda(fila, clase.estado === 'programada'
+          ? crearEtiqueta('Programada', 'ok') : crearEtiqueta('Cancelada', 'error'));
+        crearCelda(fila, accionesDe(clase), 'acciones');
+        cuerpo.appendChild(fila);
+      }
+    }
+    $('ver-pasadas').addEventListener('change', cargarClases);
+
+    // Botones de cada clase.
+    function accionesDe(clase) {
+      const caja = document.createElement('div');
+
+      // Pasar lista: lleva a asistencia.html?clase=<código>
+      caja.appendChild(crearBoton('Asistencia', () => {
+        location.href = 'asistencia.html?clase=' + clase.codigo_clase;
+      }));
+
+      if (clase.fecha >= hoyISO()) {
+        caja.appendChild(crearBoton('Editar', () => empezarEdicion(clase)));
+        if (clase.estado === 'programada') {
+          caja.appendChild(crearBoton('Cancelar clase', () => cambiarEstado(clase, 'cancelada')));
+        } else {
+          caja.appendChild(crearBoton('Reactivar', () => cambiarEstado(clase, 'programada')));
+        }
+      }
+      // Solo se puede borrar si nadie la ha reservado nunca; si no, mejor cancelarla
+      // (borrarla borraría también las reservas: ON DELETE CASCADE).
+      if (clase.reserva.length === 0) {
+        caja.appendChild(crearBoton('Borrar', () => borrarClase(clase)));
+      }
+      return caja;
+    }
+
+    async function cambiarEstado(clase, nuevoEstado) {
+      const { error } = await clienteSupabase
+        .from('clase').update({ estado: nuevoEstado }).eq('codigo_clase', clase.codigo_clase);
+      if (error) mostrarMensaje($('mensaje'), 'No se pudo: ' + traducirError(error), 'error');
+      else mostrarMensaje($('mensaje'), nuevoEstado === 'cancelada' ? 'Clase cancelada.' : 'Clase reactivada.', 'ok');
+      cargarClases();
+    }
+
+    async function borrarClase(clase) {
+      if (!confirm('¿Borrar la clase de ' + clase.actividad.nombre + ' del ' + formatearFecha(clase.fecha) + '?')) return;
+      const { error } = await clienteSupabase.from('clase').delete().eq('codigo_clase', clase.codigo_clase);
+      if (error) mostrarMensaje($('mensaje'), 'No se pudo borrar: ' + traducirError(error), 'error');
+      else mostrarMensaje($('mensaje'), 'Clase borrada.', 'ok');
+      cargarClases();
+    }
+
+    // Al abrir la página: solo para entrenadores.
+    (async () => {
+      usuario = await prepararPagina('entrenador');
+      if (!usuario) return;
+      $('fecha').min = hoyISO();               // no se proponen clases en el pasado
+      await cargarActividades();
+      cargarClases();
+    })();
+  </script>
+</body>
+</html>
