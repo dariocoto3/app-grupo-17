@@ -40,9 +40,9 @@ Estos dos valores son **públicos por diseño** y se pueden poner en el
 JavaScript de la web:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
-  const supabase = window.supabase.createClient(
+  const clienteSupabase = window.supabase.createClient(
     'https://abrhjlgknclqcvfoqjxr.supabase.co',
     'sb_publishable_91gJTboRo8mgOd6RtNX6XA_cmBEuHwV'
   );
