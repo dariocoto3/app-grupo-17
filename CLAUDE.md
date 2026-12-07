@@ -29,6 +29,29 @@ Aplicación web para un **centro de entrenamiento**:
 - Las migraciones SQL están en `supabase/migraciones/`, numeradas en orden
   (`001_...sql`, `002_...sql`, …).
 
+## Conexión a Supabase
+
+- Organización: **GRUPO-17** (plan gratuito)
+- Proyecto: **app-grupo-17** (ref. `abrhjlgknclqcvfoqjxr`), región `eu-west-3` (París)
+- **Project URL:** `https://abrhjlgknclqcvfoqjxr.supabase.co`
+- **Publishable key:** `sb_publishable_91gJTboRo8mgOd6RtNX6XA_cmBEuHwV`
+
+Estos dos valores son **públicos por diseño** y se pueden poner en el
+JavaScript de la web:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const supabase = window.supabase.createClient(
+    'https://abrhjlgknclqcvfoqjxr.supabase.co',
+    'sb_publishable_91gJTboRo8mgOd6RtNX6XA_cmBEuHwV'
+  );
+</script>
+```
+
+Migraciones aplicadas en el proyecto: `001_tablas`, `002_seguridad`,
+`003_funciones_privadas`.
+
 ## Modelo de datos (resumen)
 
 El diagrama original está en `docs/modelo-er.png`. Nombres de tablas y columnas
@@ -58,6 +81,11 @@ Reglas de negocio implementadas en la base de datos:
 
 Las contraseñas **no** se guardan en nuestras tablas: las gestiona Supabase Auth
 (`auth.users`), y `cliente.usuario_id` / `entrenador.usuario_id` enlazan con ella.
+
+Las funciones de ayuda que usan las políticas RLS (`mi_dni_cliente`,
+`mi_dni_entrenador`, `es_alumno_mio`, `es_clase_mia`) están en el esquema
+**`privado`**, que Supabase no publica en la API. Así nadie puede llamarlas
+directamente desde fuera.
 
 ## Reglas para trabajar en este repositorio
 
