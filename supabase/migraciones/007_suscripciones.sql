@@ -41,9 +41,9 @@ create table public.suscripcion (
 );
 
 insert into public.suscripcion (tipo, descripcion, precio_mensual, max_clases_mes) values
-    ('basica',   'Para empezar: una clase por semana.',          39.00,  4),
-    ('estandar', 'Dos clases por semana.',                        65.00,  8),
-    ('premium',  'Para entrenar a fondo: tres clases por semana.', 89.00, 12);
+    ('basica',   'Para empezar: una clase por semana.',          30.00,  4),
+    ('estandar', 'Dos clases por semana.',                        60.00,  8),
+    ('premium',  'Para entrenar a fondo: tres clases por semana.', 90.00, 12);
 
 
 -- -----------------------------------------------------------------------------

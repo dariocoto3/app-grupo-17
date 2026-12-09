@@ -4,12 +4,14 @@
 
 Aplicación web para un **centro de entrenamiento**:
 
-- Los **clientes** pagan una **mensualidad** que les da derecho a asistir a
-  **un máximo de 8 clases al mes**.
+- Los **clientes** pagan cada mes una **suscripción** que decide cuántas
+  clases pueden reservar ese mes: **básica** (4 clases, 30 €), **estándar**
+  (8 clases, 60 €) o **premium** (12 clases, 90 €). Pagan desde la propia app
+  (pestaña **Pagos**; es un pago simulado).
 - Los **entrenadores** proponen **clases** (con fecha y hora) de distintas
   **actividades** (por ejemplo: yoga, crossfit, spinning…).
-- Los clientes se **apuntan (reservan)** a las clases que quieran, dentro de
-  su límite mensual, y pueden cancelar la reserva.
+- Los clientes se **apuntan (reservan)** a las clases que quieran, dentro del
+  límite de su suscripción, y pueden cancelar la reserva.
 
 ## Miembros del grupo 17
 
@@ -51,7 +53,7 @@ JavaScript de la web:
 
 Migraciones aplicadas en el proyecto: `001_tablas`, `002_seguridad`,
 `003_funciones_privadas`, `004_administrador`,
-`005_politicas_admin_formato`, `006_reglas_del_centro`.
+`005_politicas_admin_formato`, `006_reglas_del_centro`, `007_suscripciones`.
 
 ## Modelo de datos (resumen)
 
@@ -64,7 +66,8 @@ en español, en minúsculas y sin tildes.
 | `entrenador` | `dni_entrenador`                | `usuario_id` → `auth.users`                       |
 | `cliente`    | `dni_cliente`                   | `usuario_id` → `auth.users`                       |
 | `clase`      | `codigo_clase`                  | `codigo_actividad` → actividad, `dni_entrenador` → entrenador |
-| `pago`       | `codigo_pago`                   | `dni_cliente` → cliente                           |
+| `suscripcion`| `codigo_suscripcion`            | —                                                 |
+| `pago`       | `codigo_pago`                   | `dni_cliente` → cliente, `codigo_suscripcion` → suscripcion |
 | `reserva`    | (`dni_cliente`, `codigo_clase`) | `dni_cliente` → cliente, `codigo_clase` → clase   |
 
 Relaciones:
@@ -72,21 +75,29 @@ Relaciones:
 - Una **actividad** se programa en muchas **clases** (1:N).
 - Un **entrenador** imparte muchas **clases** (1:N).
 - Un **cliente** realiza muchos **pagos** (1:N).
+- Una **suscripción** corresponde a muchos **pagos** (1:N): cada pago dice qué
+  suscripción se paga ese mes.
 - **Clientes** y **clases** son N:M, resuelto con la tabla **reserva**.
 
 Reglas de negocio implementadas en la base de datos:
 
-- Un cliente no puede tener más de **8 reservas confirmadas** en clases
-  programadas del mismo mes (las clases canceladas no cuentan).
+- Un cliente no puede tener más reservas confirmadas en clases programadas
+  de un mes que las `max_clases_mes` de la suscripción pagada ese mes
+  (las clases canceladas no cuentan).
 - Solo se puede reservar una clase `programada`, hasta **2 horas antes** de
   que empiece, y si el cliente ha **pagado la mensualidad** de ese mes.
 - **6 plazas** por clase.
 - Las clases son de **lunes a viernes**, de 07:00 a 12:00 o de 16:00 a 21:00,
   en el futuro y **sin solaparse** (hay una sola sala).
-- Mensualidad: 65 € (se paga en recepción; la registra el administrador).
+- Un pago por cliente y mes. El **importe lo pone la base de datos** (trigger
+  `pago_preparar`) a partir del precio de la suscripción. Un cliente solo
+  puede pagar a su nombre, y solo el mes actual o el siguiente; recepción
+  puede registrar cualquier mes.
+- Los tipos y precios de las suscripciones solo se cambian desde el panel de
+  Supabase.
 
-Estas reglas están en los triggers `comprobar_reserva` y `comprobar_clase`
-(migración `006_reglas_del_centro`). La web también las conoce (constantes al
+Estas reglas están en los triggers `comprobar_reserva`, `comprobar_clase` y
+`pago_preparar` (migraciones `006_reglas_del_centro` y `007_suscripciones`). La web también las conoce (constantes al
 principio de la lógica de `index.html`), pero solo para avisar antes: quien
 manda es la base de datos.
 
