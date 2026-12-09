@@ -9,7 +9,10 @@ Aplicación web para un **centro de entrenamiento**:
   (8 clases, 60 €) o **premium** (12 clases, 90 €). Pagan desde la propia app
   (pestaña **Pagos**; es un pago simulado).
 - Los **entrenadores** proponen **clases** (con fecha y hora) de distintas
-  **actividades** (por ejemplo: yoga, crossfit, spinning…).
+  **actividades**. Las del centro: fuerza avanzada y fuerza general (Nicolás
+  Barizo); movilidad y core y readaptación de lesiones (Gonzalo Alonso); fuerza
+  para embarazadas, pilates y yoga (Darío Coto). Es solo el reparto inicial:
+  cualquier entrenador puede proponer clases de cualquier actividad.
 - Los clientes se **apuntan (reservan)** a las clases que quieran, dentro del
   límite de su suscripción, y pueden cancelar la reserva.
 
