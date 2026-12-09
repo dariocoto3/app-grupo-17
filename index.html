@@ -22,13 +22,21 @@
   --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
+/* Modo oscuro: "auto" sigue al sistema; en Ajustes se puede forzar claro u oscuro. */
 @media (prefers-color-scheme: dark){
-  :root{
+  :root:not([data-tema="claro"]){
     --bg:#121514; --surface:#1B1F1D; --ink:#E9EDEA; --muted:#9AA39E; --line:#2D3330;
     --entity:#E9C846; --rel:#7ED957; --accent:#7ED957; --on-accent:#0F1A12;
     --fk:#FF7A68; --ok:#7ED957; --warn:#F0B44C; --soft:#232826; color-scheme:dark;
   }
 }
+:root[data-tema="oscuro"]{
+    --bg:#121514; --surface:#1B1F1D; --ink:#E9EDEA; --muted:#9AA39E; --line:#2D3330;
+    --entity:#E9C846; --rel:#7ED957; --accent:#7ED957; --on-accent:#0F1A12;
+    --fk:#FF7A68; --ok:#7ED957; --warn:#F0B44C; --soft:#232826; color-scheme:dark;
+}
+/* Texto grande (Ajustes): se amplía toda la página un 12 %. */
+:root[data-texto="grande"]{zoom:1.12}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
@@ -53,7 +61,7 @@ nav.roles button[aria-pressed="true"]{background:var(--surface);color:var(--ink)
 .who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
 .who .email{color:var(--muted);overflow-wrap:anywhere}
 
-main{max-width:1200px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:20px}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 28px;display:grid;gap:20px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
 .panel-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
 .muted{color:var(--muted)}
@@ -81,22 +89,6 @@ main{max-width:1200px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:20px
 .pill.full{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 
 .weeknav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.day{display:grid;gap:8px;align-content:start;min-width:0}
-.day-h{font-family:var(--display);font-size:16px;padding:4px 2px;border-bottom:2px solid var(--line);display:flex;justify-content:space-between}
-.day-h.today{border-color:var(--entity)}
-.day-empty{font-size:13px;color:var(--muted);padding:6px 2px}
-.cls{border:1px solid var(--line);border-left:5px solid var(--entity);border-radius:8px;padding:8px 9px;display:grid;gap:4px;background:var(--surface);min-width:0}
-.cls.mine{border-left-color:var(--rel);background:color-mix(in srgb,var(--rel) 9%,var(--surface))}
-.cls.past,.cls.cancel{opacity:.55}
-.cls .t{font-weight:700;font-size:13px}
-.cls .a{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
-.cls .m{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-.cls .row{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-@media (max-width:860px){
-  .week{grid-template-columns:1fr}
-  .day-empty{display:none}
-}
 
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
 form.f{display:grid;gap:10px}
@@ -177,6 +169,157 @@ label.plan:has(input:focus-visible){outline:3px solid var(--rel);outline-offset:
 .tabs button{flex:1;border:0;background:transparent;padding:6px 12px;border-radius:6px;cursor:pointer;color:var(--muted);font-weight:700}
 .tabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 
+a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+a.btn.primary{color:var(--on-accent)}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acciones.fin{justify-content:flex-end}
+
+/* ===== Cliente · Mi horario ===== */
+.resumen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
+@media (max-width:760px){.resumen{grid-template-columns:1fr}}
+.resumen .tile{padding:12px 18px;gap:4px}
+.cuenta{display:flex;align-items:baseline;gap:8px}
+.cuenta b{font-family:var(--display);font-size:38px;line-height:1}
+.cuenta span{font-size:20px;color:var(--muted)}
+.barra{display:grid;gap:4px;margin:4px 0 2px}
+.barra span{height:14px;border-radius:4px;background:var(--soft);border:1px solid var(--line)}
+.barra span.on{background:var(--rel);border-color:var(--rel)}
+.proxima{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center}
+.proxima .date-badge{grid-row:span 2;width:62px}
+.proxima .date-badge b{font-size:26px}
+.proxima .v{font-size:28px}
+
+.horario{display:grid;grid-template-columns:44px repeat(5,minmax(0,1fr));column-gap:8px}
+.horario .cab{font-family:var(--display);font-size:16px;padding:2px 4px 6px;border-bottom:2px solid var(--line);margin-bottom:6px}
+.horario .cab.hoy{border-color:var(--entity)}
+.horario .cab small{font-family:var(--body);font-size:11px;color:var(--muted);font-weight:700}
+.franja{position:relative;border-radius:6px;background:repeating-linear-gradient(to bottom,var(--soft) 0 1px,transparent 1px var(--hora))}
+.franja.horas{background:none}
+.franja .hl{position:absolute;right:4px;font-size:11px;color:var(--muted);transform:translateY(-50%)}
+.franja .hl:first-child{transform:none}
+.mediodia{grid-column:1/-1;text-align:center;font-size:11px;color:var(--muted);padding:2px 0;margin:4px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+.blk{position:absolute;left:2px;right:2px;border:0;border-left:4px solid var(--rel);border-radius:6px;background:color-mix(in srgb,var(--rel) 22%,var(--surface));padding:2px 7px;text-align:left;cursor:pointer;overflow:hidden;display:flex;flex-wrap:wrap;gap:0 6px;align-content:start;align-items:baseline;line-height:1.25;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.blk:hover{filter:brightness(.97)}
+.blk b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blk span{font-size:11px;color:var(--muted);white-space:nowrap}
+.blk.cancel{border-left-color:var(--fk);background:var(--soft);text-decoration:line-through}
+.blk.pasada{opacity:.55}
+.vacio{grid-column:2/-1;text-align:center;padding:10px;color:var(--muted)}
+@media (max-width:600px){
+  .horario{grid-template-columns:30px repeat(5,minmax(0,1fr));column-gap:3px}
+  .blk{padding:2px 4px;border-left-width:3px}.blk b{font-size:11px}.blk span{display:none}
+}
+
+/* ===== Cliente · Reservar (calendario mensual) ===== */
+.filtros{display:flex;gap:6px;flex-wrap:wrap}
+.filtros button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:3px 12px;font-size:13px;font-weight:700;cursor:pointer;color:var(--muted)}
+.filtros button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.leyenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.leyenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.mes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.mes .dsem{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;padding:0 4px}
+.celda{border:1px solid var(--line);border-radius:8px;padding:5px;min-height:90px;display:grid;gap:3px;align-content:start;background:var(--surface);min-width:0}
+.celda.fuera{background:transparent;border-style:dashed;opacity:.4}
+.celda.pasado{background:var(--soft)}
+.celda.hoy{border-color:var(--entity);box-shadow:inset 0 0 0 1px var(--entity)}
+.celda .n{font-family:var(--display);font-size:16px;line-height:1;padding:1px 2px 3px;display:flex;justify-content:space-between}
+.celda .n small{font-family:var(--body);font-size:10px;color:var(--muted)}
+.cc{display:flex;gap:5px;align-items:baseline;border:0;border-left:4px solid var(--entity);border-radius:5px;background:color-mix(in srgb,var(--entity) 14%,var(--surface));padding:2px 6px;font-size:12px;text-align:left;cursor:pointer;min-width:0;width:100%}
+.cc:hover{filter:brightness(.96)}
+.cc b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cc.mia{border-left-color:var(--rel);background:color-mix(in srgb,var(--rel) 25%,var(--surface))}
+.cc.llena{border-left-color:var(--ink);background:var(--soft)}
+.cc.no{border-left-color:var(--line);background:var(--soft);opacity:.6}
+.cc.cancel{border-left-color:var(--fk);background:var(--soft);opacity:.6;text-decoration:line-through}
+.mas{border:0;background:none;color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;text-align:left;padding:0 4px}
+@media (max-width:600px){
+  .mes{gap:3px}.celda{padding:3px;min-height:64px}
+  .cc{padding:2px 3px;border-left-width:3px;font-size:10px}.cc span{display:none}
+}
+
+/* Ficha de una clase (ventana) */
+.modal{max-height:calc(100vh - 32px);overflow:auto}
+.modal .cerrar{position:absolute;top:10px;right:10px;border:0;background:var(--soft);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1}
+.modal{position:relative}
+.det-t{font-size:30px;line-height:1;padding-right:36px}
+.det{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0}
+.det dt{color:var(--muted);font-size:13px;font-weight:700}
+.det dd{margin:0}
+.asientos{display:flex;gap:4px;margin-bottom:2px}
+.asientos span{width:20px;height:20px;border-radius:5px 5px 3px 3px;background:var(--soft);border:1px solid var(--line)}
+.asientos span.on{background:var(--muted);border-color:var(--muted)}
+.asientos span.yo{background:var(--rel);border-color:var(--rel)}
+.estado{border-radius:8px;padding:9px 12px;font-size:14px;background:var(--soft)}
+.estado.ok{background:color-mix(in srgb,var(--rel) 20%,var(--surface))}
+.estado.mal{background:color-mix(in srgb,var(--fk) 12%,var(--surface))}
+
+/* ===== Cliente · Pagos ===== */
+.pagos-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:20px;align-items:start}
+@media (max-width:860px){.pagos-layout{grid-template-columns:1fr}}
+.meses{display:grid;gap:10px}
+.mesc{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface);display:grid;gap:4px;text-align:left;cursor:pointer;width:100%}
+.mesc[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.mesc .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mesc .top b{font-family:var(--display);font-size:22px}
+.recibo dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.recibo dt{color:var(--muted);font-size:13px;font-weight:700}
+.recibo dd{margin:0}
+
+/* ===== Ajustes ===== */
+.ajustes{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:760px){.ajustes{grid-template-columns:1fr}}
+.menu-aj{display:grid;gap:4px}
+@media (max-width:760px){.menu-aj{grid-template-columns:repeat(2,1fr)}}
+.menu-aj button{border:1px solid transparent;background:transparent;text-align:left;padding:9px 12px;border-radius:8px;cursor:pointer;font-weight:700;color:var(--muted);display:flex;gap:10px;align-items:center}
+.menu-aj button[aria-pressed="true"]{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.menu-aj .ico{width:22px;text-align:center}
+.opcion{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.panel-head + .opcion{border-top:0;padding-top:4px}
+.opcion .t{font-weight:700}
+.opcion .d{font-size:13px;color:var(--muted);grid-column:1}
+.opcion > :last-child{grid-row:1 / span 2;grid-column:2}
+@media (max-width:600px){.opcion{grid-template-columns:1fr}.opcion > :last-child{grid-row:auto;grid-column:1}}
+.colores{display:flex;gap:8px}
+.colores button{width:30px;height:30px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.colores button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ink)}
+.interruptor{position:relative;width:46px;height:26px;display:inline-block}
+.interruptor input{opacity:0;width:0;height:0;position:absolute}
+.interruptor span{position:absolute;inset:0;background:var(--line);border-radius:99px;cursor:pointer;transition:background .15s}
+.interruptor span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.interruptor input:checked + span{background:var(--accent)}
+.interruptor input:checked + span::after{transform:translateX(20px)}
+.interruptor input:focus-visible + span{outline:3px solid var(--rel);outline-offset:2px}
+.avatar{border-radius:50%;object-fit:cover;background:var(--entity);color:#1B1F1D;display:inline-grid;place-items:center;font-family:var(--display);font-weight:700;flex:none}
+.foto-perfil{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.perfil-btn{display:flex;align-items:center;gap:8px;border:0;background:none;cursor:pointer;padding:2px 6px 2px 2px;border-radius:99px;font-weight:700}
+.perfil-btn:hover{background:var(--soft)}
+@media (max-width:600px){.perfil-btn .nombre{display:none}}
+
+/* Móvil: cabecera compacta (nombre y foto arriba, pestañas debajo a todo el ancho). */
+@media (max-width:600px){
+  .brand small{display:none} h1{font-size:21px}
+  .top-in{padding:10px 12px;gap:8px}
+  .brand{order:1} .who{order:2} nav.roles{order:3;width:100%;flex-wrap:nowrap}
+  nav.roles button{flex:1;padding:6px 2px;font-size:14px}
+  main{padding:12px 10px 20px;gap:12px}
+  .panel{padding:12px}
+  .resumen{gap:10px}
+  .proxima{grid-template-columns:1fr}.proxima .date-badge{display:none}.proxima .v{font-size:22px}
+  .cuenta b{font-size:30px}
+  .horario .cab{font-size:13px;padding:2px 1px 4px}
+  .panel-head h2{font-size:20px}
+  .solo-pc{display:none}
+  .panel-head.fila{flex-wrap:nowrap;align-items:center}
+  /* Pagos: los tres planes en una fila, solo con lo esencial */
+  #fPagar .planes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #fPagar .plan{padding:8px}
+  #fPagar .plan .tipo{font-size:16px} #fPagar .plan .precio{font-size:22px} #fPagar .plan .precio small,#fPagar .plan .small{display:none}
+  #fPagar .plan > span:nth-of-type(3){font-size:12px}
+  #fPagar .fr2{grid-template-columns:1fr}
+}
+@media (min-width:601px){.solo-movil{display:none}}
+
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:8px;max-width:min(560px,calc(100% - 32px));box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:20;font-size:14px;display:none}
 .toast.show{display:block}
 .toast.err{background:var(--fk);color:#fff}
@@ -188,6 +331,35 @@ label.plan:has(input:focus-visible){outline:3px solid var(--rel);outline-offset:
   @keyframes up{from{transform:translate(-50%,8px)}to{transform:translate(-50%,0)}}
 }
 </style>
+<script>
+/* Ajustes de apariencia (pestaña Ajustes). Se guardan en ESTE dispositivo
+   (localStorage del navegador), no en Supabase: son preferencias de
+   pantalla, no datos del centro. Van aquí, en <head>, para aplicarse antes
+   de pintar la página y que no se vea un parpadeo de colores. */
+const COLORES = {            // [color en modo claro, color vivo]
+  verde: ['#1E6B47', '#7ED957'], azul: ['#1D5FA8', '#7DBBF7'], morado: ['#6B3FA0', '#C2A3F5'],
+  naranja: ['#B4530F', '#F5A55A'], rosa: ['#A8326E', '#F49AC8'],
+};
+const AJUSTES_INICIALES = { tema: 'auto', color: 'verde', texto: 'normal', inicio: 'cliente', notif: false, antelacion: 60 };
+function leerAjustes() {
+  try { return { ...AJUSTES_INICIALES, ...JSON.parse(localStorage.getItem('ajustes') || '{}') }; }
+  catch { return { ...AJUSTES_INICIALES }; }
+}
+function guardarAjuste(clave, valor) {
+  const a = leerAjustes(); a[clave] = valor;
+  localStorage.setItem('ajustes', JSON.stringify(a)); aplicarAjustes();
+}
+function aplicarAjustes() {
+  const a = leerAjustes(), raiz = document.documentElement;
+  raiz.dataset.tema = a.tema; raiz.dataset.texto = a.texto;
+  const oscuro = a.tema === 'oscuro' || (a.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const [claro, vivo] = COLORES[a.color] || COLORES.verde;
+  raiz.style.setProperty('--accent', oscuro ? vivo : claro);
+  raiz.style.setProperty('--rel', vivo);
+}
+aplicarAjustes();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarAjustes);
+</script>
 </head>
 <body>
 
@@ -244,6 +416,7 @@ const fmtCorta = s => s.split('-').reverse().join('/');
 const mayus = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 const now = () => new Date();
 const inicioDe = cl => new Date(cl.fecha + 'T' + cl.hora_inicio);
+const finDe = cl => new Date(cl.fecha + 'T' + cl.hora_fin);
 // "esc" evita que un texto guardado en la base de datos se interprete como HTML.
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
 
@@ -268,7 +441,12 @@ const reservaCerrada = cl => inicioDe(cl) - now() < ANTELACION_H * 3600e3;
    --------------------------------------------------------------------- */
 let D = { actividades: [], suscripciones: [], entrenadores: [], clientes: [], clases: [], reservas: [], pagos: [], ocupadas: {} };
 let U = { sesion: null, dniCliente: null, dniEntrenador: null, esAdmin: false };
-const UI = { vista: null, mesPago: 0, semana: 0, abierta: null, verTodas: false, modoAcceso: 'entrar', cargando: true };
+const UI = { vista: null, mesPago: 0, semana: 0, abierta: null, verTodas: false, modoAcceso: 'entrar', cargando: true,
+  semanaH: 0,          // Mi horario: 0 = esta semana, -1 = la anterior, 1 = la siguiente…
+  mesRes: 0,           // Reservar: 0 = este mes, 1 = el siguiente…
+  filtro: null,        // Reservar: actividad elegida (null = todas)
+  verPagos: false,     // Pagos: ver todo el historial
+  ajustes: 'perfil' }; // Ajustes: sección abierta
 
 // Consultas rápidas sobre los datos ya cargados.
 const actDe = cod => D.actividades.find(a => a.codigo_actividad === cod) || { nombre: '¿?', nivel: '', duracion: 60 };
@@ -286,6 +464,12 @@ const NOMBRE_TIPO = { basica: 'Básica', estandar: 'Estándar', premium: 'Premiu
 const nombreSusc = s => s ? NOMBRE_TIPO[s.tipo] || s.tipo : '—';
 const suscMes = (dni, y, m) => { const p = pagoMes(dni, y, m); return p ? suscDe(p.codigo_suscripcion) : null; };
 const maxClases = (dni, y, m) => suscMes(dni, y, m)?.max_clases_mes ?? 0;
+// Mis clases reservadas (confirmadas), de cualquier fecha.
+const misClases = () => D.reservas.filter(r => r.dni_cliente === U.dniCliente && r.estado === 'confirmada')
+  .map(r => claseDe(r.codigo_clase)).filter(Boolean);
+// Nombre que se enseña arriba a la derecha.
+const miNombre = () => cliDe(U.dniCliente)?.nombre || D.entrenadores.find(e => e.dni_entrenador === U.dniEntrenador)?.nombre
+  || (U.esAdmin ? 'Recepción' : (U.sesion?.user.email || ''));
 // Clases que cuentan para el límite del mes: reservas confirmadas en clases programadas de ese mes.
 const clasesMes = (dni, y, m) => D.reservas.filter(r => {
   if (r.dni_cliente !== dni || r.estado !== 'confirmada') return false;
@@ -368,18 +552,23 @@ async function actualizarSesion(sesion) {
   }
   await cargarDatos();
   const vistas = vistasDisponibles();
-  if (!vistas.some(v => v.id === UI.vista)) UI.vista = vistas[0]?.id ?? null;
+  if (!vistas.some(v => v.id === UI.vista)) {
+    const preferida = leerAjustes().inicio;   // Ajustes › Pantalla al entrar
+    UI.vista = vistas.some(v => v.id === preferida) ? preferida : vistas[0]?.id ?? null;
+  }
   UI.cargando = false;
   render();
+  revisarRecordatorios();
 }
 
 function vistasDisponibles() {
   if (!U.sesion) return [];
   const v = [];
-  if (U.dniCliente) v.push({ id: 'cliente', txt: 'Cliente' }, { id: 'pagos', txt: 'Pagos' });
+  if (U.dniCliente) v.push({ id: 'cliente', txt: 'Mi horario' }, { id: 'reservar', txt: 'Reservar' }, { id: 'pagos', txt: 'Pagos' });
   if (U.dniEntrenador) v.push({ id: 'entrenador', txt: 'Entrenador' });
   if (U.esAdmin) v.push({ id: 'recepcion', txt: 'Recepción' });
   if (!v.length) v.push({ id: 'ficha', txt: 'Mi ficha' });
+  v.push({ id: 'ajustes', txt: 'Ajustes' });   // para todos
   return v;
 }
 
@@ -499,6 +688,93 @@ const mesesPagables = () => { const T = now();
 const opcionesMetodo = '<option value="tarjeta">Tarjeta</option><option value="bizum">Bizum</option><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option>';
 
 /* ---------------------------------------------------------------------
+   4.7b · CALENDARIO, FOTO DE PERFIL Y RECORDATORIOS
+   --------------------------------------------------------------------- */
+// Añadir una clase al calendario del móvil. Dos formas:
+//  - Google Calendar: un enlace que abre Google con el evento ya relleno.
+//  - iPhone / Outlook: un archivo .ics (el formato estándar de calendario).
+//    Al abrirlo, el móvil pregunta si quieres añadir el evento.
+const fechaCal = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');   // 20261210T080000Z
+const textoIcs = t => String(t).replace(/[\;,]/g, m => '\\' + m);
+function enlaceGoogle(cl) {
+  const a = actDe(cl.codigo_actividad), e = entDe(cl.dni_entrenador);
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({
+    action: 'TEMPLATE', text: `${a.nombre} · ${INFO_CENTRO.nombre.join(' ')}`,
+    dates: `${fechaCal(inicioDe(cl))}/${fechaCal(finDe(cl))}`,
+    details: `Clase con ${e.nombre}. Reservada desde la app del centro.`, location: INFO_CENTRO.direccion,
+  });
+}
+function enlaceIcs(cl) {
+  const a = actDe(cl.codigo_actividad), e = entDe(cl.dni_entrenador);
+  const lineas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Grupo 17//Centro de Entrenamiento//ES', 'BEGIN:VEVENT',
+    `UID:clase-${cl.codigo_clase}@app-grupo-17`, `DTSTAMP:${fechaCal(now())}`,
+    `DTSTART:${fechaCal(inicioDe(cl))}`, `DTEND:${fechaCal(finDe(cl))}`,
+    `SUMMARY:${textoIcs(a.nombre + ' · ' + INFO_CENTRO.nombre.join(' '))}`,
+    `DESCRIPTION:${textoIcs('Clase con ' + e.nombre + '.')}`, `LOCATION:${textoIcs(INFO_CENTRO.direccion)}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:Tu clase empieza en 1 hora', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'];
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(lineas.join('\r\n'));
+}
+const botonesCalendario = cl => `
+  <a class="btn sm" href="${esc(enlaceGoogle(cl))}" target="_blank" rel="noopener">＋ Google<span class="solo-pc">&nbsp;Calendar</span></a>
+  <a class="btn sm" href="${enlaceIcs(cl)}" download="clase-${cl.codigo_clase}.ics">＋ iPhone<span class="solo-pc">&nbsp;/ Outlook</span></a>`;
+
+// Foto de perfil: se recorta en cuadrado, se reduce a 192×192 y se guarda en
+// este dispositivo (localStorage). Para que se viera en todos tus
+// dispositivos habría que guardarla en Supabase Storage (otro paso).
+const claveFoto = () => 'foto:' + (U.sesion?.user.id || '');
+const miFoto = () => localStorage.getItem(claveFoto());
+function avatar(px) {
+  const f = miFoto();
+  return f ? `<img class="avatar" src="${f}" alt="" style="width:${px}px;height:${px}px">`
+           : `<span class="avatar" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .45)}px">${esc((miNombre()[0] || '?').toUpperCase())}</span>`;
+}
+function cargarFoto(archivo) {
+  if (!archivo || !archivo.type.startsWith('image/')) return toast('Elige una imagen (JPG o PNG).', true);
+  const img = new Image(), url = URL.createObjectURL(archivo);
+  img.onload = () => {
+    const lienzo = document.createElement('canvas'), lado = Math.min(img.width, img.height);
+    lienzo.width = lienzo.height = 192;
+    lienzo.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 192, 192);
+    try { localStorage.setItem(claveFoto(), lienzo.toDataURL('image/jpeg', .85)); toast('Foto de perfil actualizada.'); }
+    catch { toast('No se pudo guardar la foto en este dispositivo.', true); }
+    URL.revokeObjectURL(url); render();
+  };
+  img.onerror = () => toast('No se pudo leer esa imagen.', true);
+  img.src = url;
+}
+
+// Recordatorios: con la app abierta, se mira cada minuto si alguna clase
+// tuya empieza pronto y se avisa con una notificación del navegador.
+// (Para avisos con la app cerrada haría falta un servidor de notificaciones;
+// por eso también se puede añadir cada clase al calendario del móvil.)
+function avisar(titulo, cuerpo) {
+  try { new Notification(titulo, { body: cuerpo }); return true; } catch { return false; }
+}
+function revisarRecordatorios() {
+  const a = leerAjustes();
+  if (!a.notif || !U.dniCliente || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const avisadas = JSON.parse(localStorage.getItem('avisadas') || '[]');
+  misClases().filter(cl => { const falta = inicioDe(cl) - now();
+    return cl.estado === 'programada' && falta > 0 && falta <= a.antelacion * 60e3 && !avisadas.includes(cl.codigo_clase); })
+    .forEach(cl => {
+      avisar(`${actDe(cl.codigo_actividad).nombre} a las ${cl.hora_inicio}`, `${mayus(fmtLarga(cl.fecha))} con ${entDe(cl.dni_entrenador).nombre}.`);
+      avisadas.push(cl.codigo_clase);
+    });
+  localStorage.setItem('avisadas', JSON.stringify(avisadas.slice(-50)));
+}
+setInterval(revisarRecordatorios, 60e3);
+async function activarNotificaciones(activar) {
+  if (!activar) { guardarAjuste('notif', false); return render(); }
+  if (!('Notification' in window)) { toast('Este navegador no permite notificaciones.', true); return render(); }
+  const permiso = await Notification.requestPermission();
+  guardarAjuste('notif', permiso === 'granted');
+  if (permiso !== 'granted') toast('No has dado permiso de notificaciones. Puedes darlo en los ajustes del navegador.', true);
+  else toast('Recordatorios activados.');
+  render();
+}
+
+/* ---------------------------------------------------------------------
    4.8 · AVISOS (toast) Y VENTANAS (modal)
    --------------------------------------------------------------------- */
 let temporizador;
@@ -508,9 +784,10 @@ function toast(msg, err) {
   clearTimeout(temporizador); temporizador = setTimeout(() => t.className = 'toast', 4200);
 }
 function abrirModal(html) {
-  document.getElementById('modal').innerHTML = html;
+  document.getElementById('modal').innerHTML = '<button class="cerrar" data-cerrar aria-label="Cerrar">×</button>' + html;
+  document.getElementById('modal').scrollTop = 0;
   document.getElementById('modalBg').classList.add('show');
-  document.querySelector('#modal select, #modal button')?.focus();
+  document.querySelector('#modal .btn, #modal select, #modal .cerrar')?.focus();
 }
 function cerrarModal() { document.getElementById('modalBg').classList.remove('show'); }
 function confirmar(msg, siAcepta) {
@@ -699,67 +976,171 @@ function vistaFicha() {
   </section>`;
 }
 
-// Cliente.
+// ===== CLIENTE: 4 pantallas (Mi horario, Reservar, Pagos, Ajustes) =====
+
+// Estado de una clase para un cliente: decide el color en los calendarios.
+function estadoPara(cl, dni) {
+  if (cl.estado !== 'programada') return 'cancel';
+  if (reservaActiva(dni, cl.codigo_clase)) return 'mia';
+  if (inicioDe(cl) <= now() || reservaCerrada(cl)) return 'no';
+  if (ocupadas(cl.codigo_clase) >= AFORO) return 'llena';
+  return 'libre';
+}
+const textoFalta = cl => {                    // "en 3 h 20 min", "mañana", "en 5 días"
+  const min = Math.round((inicioDe(cl) - now()) / 60e3);
+  if (min < 60) return `en ${min} min`;
+  if (min < 24 * 60) return `en ${Math.floor(min / 60)} h ${min % 60 ? (min % 60) + ' min' : ''}`;
+  const dias = Math.round((parseISO(cl.fecha) - parseISO(iso(now()))) / 864e5);
+  return dias === 1 ? 'mañana' : `en ${dias} días`;
+};
+
+// 1 · MI HORARIO: mis clases de la semana, el cupo del mes y la próxima clase.
+// Alto del horario: píxeles por minuto (menos en el móvil, para que quepa sin deslizar).
+const pxMin = () => matchMedia('(max-width:600px)').matches ? 0.42 : 0.55;
 function vistaCliente() {
-  const c = cliDe(U.dniCliente), T = now(), y = T.getFullYear(), m = T.getMonth() + 1;
-  const usadas = clasesMes(c.dni_cliente, y, m), pagado = pagoMes(c.dni_cliente, y, m);
-  const susc = suscMes(c.dni_cliente, y, m), max = susc?.max_clases_mes ?? 0;
-  const mias = D.reservas.filter(r => r.dni_cliente === c.dni_cliente && r.estado === 'confirmada')
-    .map(r => claseDe(r.codigo_clase)).filter(cl => cl && cl.estado === 'programada' && inicioDe(cl) > T)
-    .sort((a, b) => inicioDe(a) - inicioDe(b));
-  const prox = mias[0];
-  const visibles = UI.verTodas ? mias : mias.slice(0, 4);   // listas cortas: menos desplazamiento
-  const M = addDays(mondayOf(T), UI.semana * 7);
-  const dias = [...Array(5)].map((_, i) => iso(addDays(M, i)));
-  const etiqueta = UI.semana === 0 ? 'Esta semana' : UI.semana === 1 ? 'Semana que viene' : `Dentro de ${UI.semana} semanas`;
-  const fin = addDays(M, 4);
-  const pagos = D.pagos.filter(p => p.dni_cliente === c.dni_cliente).sort((a, b) => (b.anio * 12 + b.mes) - (a.anio * 12 + a.mes));
+  const dni = U.dniCliente, c = cliDe(dni), T = now(), y = T.getFullYear(), m = T.getMonth() + 1;
+  const usadas = clasesMes(dni, y, m), susc = suscMes(dni, y, m), max = susc?.max_clases_mes ?? 0;
+  const mias = misClases();
+  const prox = mias.filter(cl => cl.estado === 'programada' && inicioDe(cl) > T).sort((a, b) => inicioDe(a) - inicioDe(b))[0];
+  const M = addDays(mondayOf(T), UI.semanaH * 7), dias = [...Array(5)].map((_, i) => iso(addDays(M, i))), fin = addDays(M, 4);
+  const deLaSemana = mias.filter(cl => cl.fecha >= dias[0] && cl.fecha <= dias[4]);
+  const etiqueta = UI.semanaH === 0 ? 'Esta semana' : UI.semanaH === 1 ? 'La semana que viene' : UI.semanaH === -1 ? 'La semana pasada'
+    : UI.semanaH > 0 ? `Dentro de ${UI.semanaH} semanas` : `Hace ${-UI.semanaH} semanas`;
+
+  // Una franja (mañana o tarde): líneas de cada hora y mis clases colocadas a su altura.
+  const PX_MIN = pxMin();
+  const franja = (ini, finF) => {
+    const alto = (toMin(finF) - toMin(ini)) * PX_MIN;
+    const horas = [];
+    for (let h = toMin(ini); h < toMin(finF); h += 60) horas.push(`<span class="hl" style="top:${(h - toMin(ini)) * PX_MIN}px">${fromMin(h)}</span>`);
+    return `<div class="franja horas" style="height:${alto}px">${horas.join('')}</div>` + dias.map(d => `
+      <div class="franja" style="height:${alto}px;--hora:${60 * PX_MIN}px">${deLaSemana
+        .filter(cl => cl.fecha === d && toMin(cl.hora_inicio) >= toMin(ini) && toMin(cl.hora_inicio) < toMin(finF))
+        .map(cl => { const est = cl.estado !== 'programada' ? 'cancel' : inicioDe(cl) <= T ? 'pasada' : '';
+          return `<button class="blk ${est}" data-ver-clase="${cl.codigo_clase}" style="top:${(toMin(cl.hora_inicio) - toMin(ini)) * PX_MIN}px;height:${(toMin(cl.hora_fin) - toMin(cl.hora_inicio)) * PX_MIN - 2}px"
+            title="${esc(actDe(cl.codigo_actividad).nombre)} · ${cl.hora_inicio}–${cl.hora_fin}"><b>${esc(actDe(cl.codigo_actividad).nombre)}</b><span>${cl.hora_inicio}–${cl.hora_fin}${est === 'cancel' ? ' · cancelada' : ''}</span></button>`; }).join('')}</div>`).join('');
+  };
 
   return `
-  <section class="tiles">
-    <div class="tile"><span class="k">Suscripción de ${MESES[m - 1]}</span>
-      <span class="v">${pagado ? esc(nombreSusc(susc)) : 'Pendiente'}</span>
-      <span class="small">${pagado ? `<span class="pill ok">Pagada · ${pagado.importe} € · ${fmtCorta(pagado.fecha_pago)}</span>`
-        : `<button class="btn primary sm" data-vista="pagos">Pagar ahora</button> <span class="muted">Sin pago no puedes reservar.</span>`}</span></div>
-    <div class="tile"><span class="k">Clases reservadas en ${MESES[m - 1]}</span>
-      ${max ? `<span class="v num">${usadas} <span class="muted" style="font-size:20px">de ${max}</span></span>
-      <div class="meter" style="grid-template-columns:repeat(${max},1fr)" aria-hidden="true">${[...Array(max)].map((_, i) => `<span class="${i < usadas ? 'on' : ''}"></span>`).join('')}</div>
-      <span class="small muted">Te quedan ${Math.max(0, max - usadas)} este mes.</span>`
-      : `<span class="v num">${usadas}</span><span class="small muted">Paga una suscripción para poder reservar.</span>`}</div>
-    <div class="tile"><span class="k">Tu próxima clase</span>
-      ${prox ? `<span class="v">${esc(actDe(prox.codigo_actividad).nombre)}</span><span class="small">${fmtLarga(prox.fecha)} · ${prox.hora_inicio}–${prox.hora_fin} · con ${esc(entDe(prox.dni_entrenador).nombre)}</span>`
-        : `<span class="v">Ninguna</span><span class="small muted">Elige una clase en el calendario.</span>`}</div>
+  <section class="resumen">
+    <div class="tile">
+      <span class="k">Clases reservadas en ${MESES[m - 1]}</span>
+      ${max ? `<div class="cuenta num"><b>${usadas}</b><span>de ${max}</span></div>
+        <div class="barra" style="grid-template-columns:repeat(${max},1fr)" role="img" aria-label="${usadas} de ${max} clases">${[...Array(max)].map((_, i) => `<span class="${i < usadas ? 'on' : ''}"></span>`).join('')}</div>
+        <span class="small muted">${usadas >= max ? 'Has llegado al máximo de este mes.' : `Te quedan <b>${max - usadas}</b>`} · Suscripción ${esc(nombreSusc(susc))}</span>`
+      : `<div class="cuenta"><b>—</b></div><span class="small">No has pagado ${MESES[m - 1]}: sin suscripción no puedes reservar.</span>
+        <div><button class="btn primary sm" data-vista="pagos">Pagar ${MESES[m - 1]}</button></div>`}
+    </div>
+    <div class="tile">
+      <span class="k">Tu próxima clase</span>
+      ${prox ? `<div class="proxima">${insignia(prox.fecha)}
+          <span class="v">${esc(actDe(prox.codigo_actividad).nombre)} <span class="pill ok">${textoFalta(prox)}</span></span>
+          <span class="small">${mayus(fmtLarga(prox.fecha))} · ${prox.hora_inicio}–${prox.hora_fin} · con ${esc(entDe(prox.dni_entrenador).nombre)}</span></div>
+        <div class="acciones">${botonesCalendario(prox)}</div>`
+      : `<span class="v">Ninguna</span><div><button class="btn primary sm" data-vista="reservar">Reservar una clase</button></div>`}
+    </div>
   </section>
 
   <section class="panel">
-    <div class="panel-head">
-      <div><h2>Clases · ${etiqueta}</h2><span class="muted small">${parseISO(dias[0]).getDate()} de ${MESES[M.getMonth()]} al ${fin.getDate()} de ${MESES[fin.getMonth()]}</span></div>
-      <div class="weeknav"><button class="btn sm" data-semana="-1" ${UI.semana <= 0 ? 'disabled' : ''}>← Anterior</button><button class="btn sm" data-semana="1">Siguiente →</button></div>
+    <div class="panel-head fila">
+      <div><h2><span class="solo-pc">Hola, ${esc(c.nombre)} · </span>${etiqueta}</h2><span class="muted small solo-pc">${M.getDate()} de ${MESES[M.getMonth()]} al ${fin.getDate()} de ${MESES[fin.getMonth()]} · solo tus clases reservadas</span></div>
+      <div class="weeknav"><button class="btn sm" data-semana-h="-1" aria-label="Semana anterior">←</button>
+        <button class="btn sm" data-semana-h="0" ${UI.semanaH === 0 ? 'disabled' : ''}>Hoy</button>
+        <button class="btn sm" data-semana-h="1" aria-label="Semana siguiente">→</button></div>
     </div>
-    <div class="week">
-      ${dias.map(d => {
-        const clases = D.clases.filter(cl => cl.fecha === d).sort((a, b) => toMin(a.hora_inicio) - toMin(b.hora_inicio));
-        const hoy = d === iso(T), dd = parseISO(d);
-        return `<div class="day"><div class="day-h ${hoy ? 'today' : ''}"><span>${DIAS[(dd.getDay() + 6) % 7]} ${dd.getDate()}</span>${hoy ? '<span class="small">hoy</span>' : ''}</div>
-          ${clases.length ? clases.map(cl => tarjetaClase(cl, c.dni_cliente)).join('') : '<div class="day-empty">Sin clases</div>'}</div>`;
-      }).join('')}
-    </div>
-    ${D.clases.some(cl => cl.fecha >= dias[0] && cl.fecha <= dias[4]) ? '' : '<p class="muted" style="margin-top:8px">Los entrenadores aún no han publicado clases para esta semana.</p>'}
-  </section>
-
-  <section class="grid2">
-    <div class="panel"><div class="panel-head"><h2>Mis reservas</h2><span class="muted small">${mias.length} próximas</span></div>
-      <div class="list">${mias.length ? visibles.map(cl => `<div class="li">${insignia(cl.fecha)}
-        <div><b>${esc(actDe(cl.codigo_actividad).nombre)}</b><div class="small muted">${fmtLarga(cl.fecha)} · ${cl.hora_inicio}–${cl.hora_fin} · ${esc(entDe(cl.dni_entrenador).nombre)}</div></div>
-        <button class="btn sm danger" data-cancelar="${cl.codigo_clase}">Cancelar</button></div>`).join('')
-        + (mias.length > 4 ? `<div class="li" style="grid-template-columns:1fr"><button class="btn sm" data-ver-todas>${UI.verTodas ? 'Ver menos' : `Ver las ${mias.length}`}</button></div>` : '')
-        : '<p class="muted">No tienes reservas próximas.</p>'}</div>
-    </div>
-    <div class="panel"><div class="panel-head"><h2>Mis pagos</h2><button class="btn sm" data-vista="pagos">Ir a Pagos</button></div>
-      ${listaPagos(pagos.slice(0, 4))}
+    <div class="horario">
+      <div></div>${dias.map(d => { const dd = parseISO(d), hoy = d === iso(T);
+        return `<div class="cab ${hoy ? 'hoy' : ''}">${mayus(DIAS[(dd.getDay() + 6) % 7])} ${dd.getDate()}${hoy ? ' <small>hoy</small>' : ''}</div>`; }).join('')}
+      ${franja(...FRANJAS[0])}
+      <div class="mediodia">12:00 – 16:00 · cerrado</div>
+      ${franja(...FRANJAS[1])}
+      ${deLaSemana.length ? '' : `<div class="vacio">No tienes clases esta semana. <button class="btn sm primary" data-vista="reservar">Reservar clases</button></div>`}
     </div>
   </section>`;
 }
+
+// 2 · RESERVAR: calendario del mes con todas las clases. Al pulsar una se abre su ficha.
+function vistaReservar() {
+  const dni = U.dniCliente, T = now(), base = new Date(T.getFullYear(), T.getMonth() + UI.mesRes, 1);
+  const y = base.getFullYear(), m = base.getMonth() + 1, ultimo = new Date(y, m, 0);
+  const pagado = pagoMes(dni, y, m), max = maxClases(dni, y, m), usadas = clasesMes(dni, y, m);
+  const semanas = []; for (let d = mondayOf(base); d <= ultimo; d = addDays(d, 7)) semanas.push(d);
+  const MAX_CELDA = 3;                          // más de 3 clases en un día: botón "+N más"
+  const visibles = cl => !UI.filtro || cl.codigo_actividad === UI.filtro;
+  const chip = cl => `<button class="cc ${estadoPara(cl, dni)}" data-ver-clase="${cl.codigo_clase}"><span>${cl.hora_inicio}</span><b>${esc(actDe(cl.codigo_actividad).nombre)}</b></button>`;
+  const celda = d => {
+    const f = iso(d);
+    if (d.getMonth() + 1 !== m) return '<div class="celda fuera"></div>';
+    const clases = D.clases.filter(cl => cl.fecha === f && visibles(cl)).sort((a, b) => toMin(a.hora_inicio) - toMin(b.hora_inicio));
+    return `<div class="celda ${f === iso(T) ? 'hoy' : f < iso(T) ? 'pasado' : ''}">
+      <div class="n">${d.getDate()}${f === iso(T) ? '<small>hoy</small>' : ''}</div>
+      ${clases.slice(0, MAX_CELDA).map(chip).join('')}
+      ${clases.length > MAX_CELDA ? `<button class="mas" data-dia="${f}">+${clases.length - MAX_CELDA} más</button>` : ''}</div>`;
+  };
+  return `
+  <section class="panel">
+    <div class="panel-head fila">
+      <div><h2>Reservar · ${mayus(MESES[m - 1])} ${y}</h2>
+        <span class="small">${pagado ? `Suscripción ${esc(nombreSusc(suscMes(dni, y, m)))}: te quedan <b>${Math.max(0, max - usadas)} de ${max}</b> clases este mes.`
+          : `<span class="pill warn">Sin pagar</span> Para reservar en ${MESES[m - 1]} primero paga la mensualidad. <button class="btn sm primary" data-vista="pagos">Ir a Pagos</button>`}</span></div>
+      <div class="weeknav"><button class="btn sm" data-mes-res="-1" ${UI.mesRes <= 0 ? 'disabled' : ''} aria-label="Mes anterior">←</button>
+        <button class="btn sm" data-mes-res="1" ${UI.mesRes >= 2 ? 'disabled' : ''} aria-label="Mes siguiente">→</button></div>
+    </div>
+    <div class="panel-head" style="margin-bottom:10px">
+      <div class="filtros" role="group" aria-label="Actividad">
+        <button data-filtro="" aria-pressed="${!UI.filtro}">Todas</button>
+        ${D.actividades.map(a => `<button data-filtro="${a.codigo_actividad}" aria-pressed="${UI.filtro === a.codigo_actividad}">${esc(a.nombre)}</button>`).join('')}
+      </div>
+      <div class="leyenda"><span><i style="background:var(--rel)"></i>Reservada</span><span><i style="background:var(--entity)"></i>Plazas libres</span>
+        <span><i style="background:var(--ink)"></i>Completa</span><span><i style="background:var(--line)"></i>No disponible</span></div>
+    </div>
+    <div class="mes">
+      ${['Lun', 'Mar', 'Mié', 'Jue', 'Vie'].map(t => `<div class="dsem">${t}</div>`).join('')}
+      ${semanas.map(s => [...Array(5)].map((_, i) => celda(addDays(s, i))).join('')).join('')}
+    </div>
+    ${D.clases.some(cl => cl.fecha.startsWith(`${y}-${pad(m)}`)) ? '' : '<p class="muted" style="margin-top:10px">Los entrenadores aún no han publicado clases para este mes.</p>'}
+  </section>`;
+}
+
+// Ficha de una clase (ventana): toda la información y el botón de reservar o cancelar.
+function modalClase(cod) {
+  const dni = U.dniCliente, cl = claseDe(cod), a = actDe(cl.codigo_actividad), e = entDe(cl.dni_entrenador);
+  const oc = ocupadas(cod), mia = reservaActiva(dni, cod), pasada = inicioDe(cl) <= now();
+  const d = parseISO(cl.fecha), y = d.getFullYear(), m = d.getMonth() + 1, max = maxClases(dni, y, m), usadas = clasesMes(dni, y, m);
+  const motivo = mia ? null : motivoNoReservar(dni, cl);
+  let estado, acciones;
+  if (cl.estado !== 'programada') { estado = '<div class="estado mal">Esta clase se ha <b>cancelado</b>. No cuenta para tu cupo del mes.</div>'; acciones = ''; }
+  else if (mia && pasada) { estado = '<div class="estado ok">Estuviste apuntado a esta clase.</div>'; acciones = ''; }
+  else if (mia) {
+    estado = `<div class="estado ok">✓ <b>Tienes plaza</b> en esta clase.</div>`;
+    acciones = `<div class="acciones">${botonesCalendario(cl)}</div>
+      <div class="acciones fin"><button class="btn danger" data-cancelar="${cod}">Cancelar mi reserva</button></div>`;
+  } else if (motivo) {
+    estado = `<div class="estado mal">${esc(motivo)}</div>`;
+    acciones = !pagoMes(dni, y, m) && !pasada ? `<div class="acciones fin"><button class="btn primary" data-vista="pagos">Ir a Pagos</button></div>` : '';
+  } else {
+    estado = `<div class="estado">Si reservas, te quedarán <b>${max - usadas - 1} de ${max}</b> clases en ${MESES[m - 1]}. Puedes cancelar hasta que empiece.</div>`;
+    acciones = `<div class="acciones fin"><button class="btn primary" data-reservar="${cod}">Reservar plaza</button></div>`;
+  }
+  abrirModal(`
+    <div><span class="pill">${esc(mayus(a.nivel))}</span></div>
+    <h3 class="det-t">${esc(a.nombre)}</h3>
+    ${a.descripcion ? `<p class="muted">${esc(a.descripcion)}</p>` : ''}
+    <dl class="det">
+      <dt>Cuándo</dt><dd>${mayus(fmtLarga(cl.fecha))}<br><b class="num">${cl.hora_inicio}–${cl.hora_fin}</b> <span class="muted">(${toMin(cl.hora_fin) - toMin(cl.hora_inicio)} min)</span></dd>
+      <dt>Entrenador</dt><dd>${esc(e.nombre)} ${esc(e.apellidos)}${e.especialidad ? `<br><span class="small muted">${esc(e.especialidad)}</span>` : ''}</dd>
+      <dt>Plazas</dt><dd><div class="asientos" aria-hidden="true">${[...Array(AFORO)].map((_, i) => `<span class="${i < oc ? (mia && i === oc - 1 ? 'yo' : 'on') : ''}"></span>`).join('')}</div>
+        <span class="small">${oc >= AFORO ? 'Completa' : `${AFORO - oc} libres de ${AFORO}`}</span></dd>
+    </dl>
+    ${estado}${acciones}`);
+}
+// Todas las clases de un día (cuando no caben en la casilla del calendario).
+function modalDia(f) {
+  const clases = D.clases.filter(cl => cl.fecha === f && (!UI.filtro || cl.codigo_actividad === UI.filtro)).sort((a, b) => toMin(a.hora_inicio) - toMin(b.hora_inicio));
+  abrirModal(`<h3 class="det-t">${mayus(fmtLarga(f))}</h3>
+    <div style="display:grid;gap:6px">${clases.map(cl => `<button class="cc ${estadoPara(cl, U.dniCliente)}" data-ver-clase="${cl.codigo_clase}" style="font-size:14px;padding:8px 10px"><span>${cl.hora_inicio}–${cl.hora_fin}</span><b>${esc(actDe(cl.codigo_actividad).nombre)}</b></button>`).join('')}</div>`);
+}
+
 // Tarjeta de una suscripción. Con "radio" se puede elegir (pestaña Pagos).
 function tarjetaPlan(s, radio) {
   const dentro = `<span class="tipo">${esc(nombreSusc(s))}</span>
@@ -769,62 +1150,130 @@ function tarjetaPlan(s, radio) {
   return radio ? `<label class="plan"><input type="radio" name="plan" value="${s.codigo_suscripcion}" ${radio.marcada ? 'checked' : ''}>${dentro}</label>`
                : `<div class="plan">${dentro}</div>`;
 }
+const ordenPagos = (a, b) => (b.anio * 12 + b.mes) - (a.anio * 12 + a.mes);
 function listaPagos(pagos) {
   return `<div class="list">${pagos.length ? pagos.map(p => `<div class="li"><span class="pill ok">Pagado</span>
-    <div><b>${mayus(MESES[p.mes - 1])} ${p.anio} · ${esc(nombreSusc(suscDe(p.codigo_suscripcion)))}</b><div class="small muted">Pago ${p.codigo_pago} · ${esc(mayus(p.metodo_pago))} · ${fmtCorta(p.fecha_pago)}</div></div>
-    <span class="num">${p.importe} €</span></div>`).join('') : '<p class="muted">Aún no hay pagos.</p>'}</div>`;
+    <div><b>${mayus(MESES[p.mes - 1])} ${p.anio} · ${esc(nombreSusc(suscDe(p.codigo_suscripcion)))}</b><div class="small muted">${p.importe} € · ${esc(mayus(p.metodo_pago))} · el ${fmtCorta(p.fecha_pago)}</div></div>
+    <button class="btn sm" data-recibo="${p.codigo_pago}">Recibo</button></div>`).join('') : '<p class="muted">Aún no hay pagos.</p>'}</div>`;
+}
+function modalHistorial() {
+  abrirModal(`<h3 class="det-t">Historial de pagos</h3>${listaPagos(D.pagos.filter(p => p.dni_cliente === U.dniCliente).sort(ordenPagos))}`);
+}
+function modalRecibo(cod) {
+  const p = D.pagos.find(x => x.codigo_pago === cod), s = suscDe(p.codigo_suscripcion), c = cliDe(p.dni_cliente);
+  abrirModal(`<div class="recibo" style="display:grid;gap:12px">
+    <h3 class="det-t">Recibo nº ${p.codigo_pago}</h3>
+    <dl>
+      <dt>Cliente</dt><dd>${esc(c?.nombre || '')} ${esc(c?.apellidos || '')} · ${esc(p.dni_cliente)}</dd>
+      <dt>Concepto</dt><dd>Suscripción ${esc(nombreSusc(s))} (${s?.max_clases_mes ?? '—'} clases) · ${MESES[p.mes - 1]} ${p.anio}</dd>
+      <dt>Fecha de pago</dt><dd>${fmtCorta(p.fecha_pago)}</dd>
+      <dt>Método</dt><dd>${esc(mayus(p.metodo_pago))}</dd>
+      <dt>Importe</dt><dd><b class="num" style="font-size:20px">${p.importe} €</b></dd>
+    </dl>
+    <p class="aviso">Pago simulado (proyecto de clase).</p></div>`);
 }
 
-// Pagos (cliente): elegir mes y suscripción, y pagar.
+// 3 · PAGOS: cómo está este mes y el siguiente, pagar, y el historial.
 function vistaPagos() {
   const dni = U.dniCliente, opciones = mesesPagables(), sel = opciones[UI.mesPago];
-  const yaPagado = pagoMes(dni, sel.y, sel.m), susc = yaPagado && suscDe(yaPagado.codigo_suscripcion);
+  const yaPagado = pagoMes(dni, sel.y, sel.m);
+  const pagos = D.pagos.filter(p => p.dni_cliente === dni).sort(ordenPagos);
   // Se propone la misma suscripción del último pago (o la estándar).
-  const ultimo = [...D.pagos].filter(p => p.dni_cliente === dni).sort((a, b) => (b.anio * 12 + b.mes) - (a.anio * 12 + a.mes))[0];
-  const propuesta = ultimo?.codigo_suscripcion ?? D.suscripciones.find(s => s.tipo === 'estandar')?.codigo_suscripcion;
-  const pagos = D.pagos.filter(p => p.dni_cliente === dni).sort((a, b) => (b.anio * 12 + b.mes) - (a.anio * 12 + a.mes));
+  const propuesta = pagos[0]?.codigo_suscripcion ?? D.suscripciones.find(s => s.tipo === 'estandar')?.codigo_suscripcion;
+  const tarjetaMes = (o, i) => {
+    const p = pagoMes(dni, o.y, o.m), s = p && suscDe(p.codigo_suscripcion);
+    return `<button class="mesc" data-mes-pago="${i}" aria-pressed="${i === UI.mesPago}">
+      <span class="top"><b>${mayus(MESES[o.m - 1])} ${o.y}</b>${p ? '<span class="pill ok">✓ Pagado</span>' : '<span class="pill warn">Pendiente</span>'}</span>
+      <span class="small">${p ? `${esc(nombreSusc(s))} · ${s.max_clases_mes} clases · ${p.importe} € · pagado el ${fmtCorta(p.fecha_pago)}`
+        : i === 0 ? 'Págalo para poder reservar clases este mes.' : `Puedes pagarlo ya y reservar desde el 1 de ${MESES[o.m - 1]}.`}</span>
+      <span class="small muted">${i === 0 ? 'Este mes' : 'Mes siguiente'}</span></button>`;
+  };
+  const s = yaPagado && suscDe(yaPagado.codigo_suscripcion);
   return `
-  <section class="panel">
-    <div class="panel-head"><h2>Pagar mensualidad</h2>
-      <div class="mes-pago" role="group" aria-label="Mes">${opciones.map((o, i) => `<button type="button" class="btn sm ${i === UI.mesPago ? 'primary' : ''}" data-mes-pago="${i}" aria-pressed="${i === UI.mesPago}">${mayus(MESES[o.m - 1])} ${o.y}${pagoMes(dni, o.y, o.m) ? ' ✓' : ''}</button>`).join('')}</div>
+  <section class="pagos-layout">
+    <div style="display:grid;gap:20px">
+      <div class="panel"><div class="panel-head"><h2>Tus mensualidades</h2>
+          <button class="btn sm solo-movil" data-historial>Historial (${pagos.length})</button></div>
+        <div class="meses">${opciones.map(tarjetaMes).join('')}</div></div>
+      <div class="panel solo-pc"><div class="panel-head"><h2>Historial</h2><span class="muted small">${pagos.length} pagos</span></div>
+        ${listaPagos(UI.verPagos ? pagos : pagos.slice(0, 3))}
+        ${pagos.length > 3 ? `<button class="btn sm" data-ver-pagos style="margin-top:8px;width:100%">${UI.verPagos ? 'Ver menos' : `Ver los ${pagos.length}`}</button>` : ''}</div>
     </div>
-    ${yaPagado ? `<p>Ya tienes pagado <b>${MESES[sel.m - 1]} de ${sel.y}</b> con la suscripción <b>${esc(nombreSusc(susc))}</b>: ${susc.max_clases_mes} clases (${yaPagado.importe} €, ${esc(yaPagado.metodo_pago)}, el ${fmtCorta(yaPagado.fecha_pago)}).</p>
-      <p class="hint" style="margin-top:6px">Solo hay un pago por mes. Si quieres otra suscripción, elígela al pagar el mes siguiente.</p>`
-    : `<form class="f" id="fPagar">
-      <p class="muted">Elige la suscripción de <b>${MESES[sel.m - 1]} de ${sel.y}</b>. Decide cuántas clases puedes reservar ese mes.</p>
-      <div class="planes" role="radiogroup" aria-label="Suscripción">${D.suscripciones.map(s => tarjetaPlan(s, { marcada: s.codigo_suscripcion === propuesta })).join('')}</div>
-      <div class="fr2">
-        <div class="fr"><label for="pgMet">Método de pago</label><select id="pgMet">${opcionesMetodo}</select></div>
-        <div class="fr" style="align-content:end"><button class="btn primary" id="pgBoton">Pagar</button></div>
-      </div>
-      <p class="aviso">Es un pago simulado (proyecto de clase): no se cobra nada de verdad. Se guarda en la tabla <b>pago</b> con el precio de la suscripción.</p>
-    </form>`}
-  </section>
-  <section class="panel"><div class="panel-head"><h2>Historial de pagos</h2><span class="muted small">${pagos.length} pagos</span></div>
-    ${listaPagos(pagos)}
+    <div class="panel">
+      <div class="panel-head"><h2>${yaPagado ? `${mayus(MESES[sel.m - 1])} ya está pagado` : `Pagar ${MESES[sel.m - 1]} ${sel.y}`}</h2></div>
+      ${yaPagado ? `<div style="display:grid;gap:12px">
+          <div class="estado ok">✓ Suscripción <b>${esc(nombreSusc(s))}</b>: puedes reservar hasta <b>${s.max_clases_mes} clases</b> en ${MESES[sel.m - 1]}.</div>
+          <p class="small muted">Pagado el ${fmtCorta(yaPagado.fecha_pago)} con ${esc(yaPagado.metodo_pago)} · ${yaPagado.importe} €. Solo hay un pago por mes: si quieres otra suscripción, elígela al pagar el mes siguiente.</p>
+          <div class="acciones"><button class="btn" data-recibo="${yaPagado.codigo_pago}">Ver recibo</button>
+            ${opciones.some(o => !pagoMes(dni, o.y, o.m)) ? `<button class="btn primary" data-mes-pago="${opciones.findIndex(o => !pagoMes(dni, o.y, o.m))}">Pagar ${MESES[opciones.find(o => !pagoMes(dni, o.y, o.m)).m - 1]}</button>` : ''}</div></div>`
+      : `<form class="f" id="fPagar">
+        <p class="muted">Elige la suscripción de <b>${MESES[sel.m - 1]}</b>: decide cuántas clases puedes reservar ese mes.</p>
+        <div class="planes" role="radiogroup" aria-label="Suscripción">${D.suscripciones.map(x => tarjetaPlan(x, { marcada: x.codigo_suscripcion === propuesta })).join('')}</div>
+        <div class="fr2">
+          <div class="fr"><label for="pgMet">Método de pago</label><select id="pgMet">${opcionesMetodo}</select></div>
+          <div class="fr" style="align-content:end"><button class="btn primary" id="pgBoton">Pagar</button></div>
+        </div>
+        <p class="aviso">Pago simulado (proyecto de clase): no se cobra nada de verdad.</p>
+      </form>`}
+    </div>
   </section>`;
 }
 const insignia = fecha => { const d = parseISO(fecha); return `<div class="date-badge"><b>${d.getDate()}</b><span>${MESES[d.getMonth()].slice(0, 3)}</span></div>`; };
 
-function tarjetaClase(cl, dni) {
-  const a = actDe(cl.codigo_actividad), e = entDe(cl.dni_entrenador), oc = ocupadas(cl.codigo_clase);
-  const mia = reservaActiva(dni, cl.codigo_clase), pasada = inicioDe(cl) <= now(), canc = cl.estado === 'cancelada';
-  let estado, accion = '';
-  if (canc) estado = '<span class="pill bad">Cancelada</span>';
-  else if (mia) estado = '<span class="pill ok">Reservada</span>';
-  else if (oc >= AFORO) estado = '<span class="pill full">Completa</span>';
-  else estado = `<span class="pill ${AFORO - oc <= 2 ? 'warn' : ''} num">${AFORO - oc} libres</span>`;
-  if (!canc && !pasada) {
-    if (mia) accion = `<button class="btn sm" data-cancelar="${cl.codigo_clase}">Cancelar</button>`;
-    else if (reservaCerrada(cl)) accion = '<span class="small muted">Reservas cerradas</span>';
-    else if (oc < AFORO) accion = `<button class="btn sm primary" data-reservar="${cl.codigo_clase}">Reservar</button>`;
-  }
-  return `<article class="cls ${mia ? 'mine' : ''} ${pasada ? 'past' : ''} ${canc ? 'cancel' : ''}">
-    <div class="t num">${cl.hora_inicio}–${cl.hora_fin}</div>
-    <div class="a">${esc(a.nombre)}</div>
-    <div class="m">${esc(e.nombre)} · ${esc(mayus(a.nivel))}</div>
-    <div class="row">${estado}${pasada && !canc ? '<span class="small muted">Finalizada</span>' : accion}</div>
-  </article>`;
+// 4 · AJUSTES: perfil, apariencia, notificaciones y cuenta.
+const SECCIONES_AJ = [['perfil', '👤', 'Perfil'], ['apariencia', '🎨', 'Apariencia'], ['notificaciones', '🔔', 'Notificaciones'], ['cuenta', '🔒', 'Cuenta y seguridad']];
+function vistaAjustes() {
+  const a = leerAjustes(), sec = UI.ajustes;
+  const elegir = (clave, opciones) => `<div class="seg" role="group">${opciones.map(([v, t]) =>
+    `<button type="button" data-ajuste="${clave}" data-valor="${v}" aria-pressed="${a[clave] === v}" style="${a[clave] === v ? 'background:var(--accent);color:var(--on-accent)' : ''}">${t}</button>`).join('')}</div>`;
+  const opcion = (titulo, desc, control) => `<div class="opcion"><span class="t">${titulo}</span><span class="d">${desc}</span>${control}</div>`;
+  const c = cliDe(U.dniCliente);
+  let cuerpo = '';
+  if (sec === 'perfil') cuerpo = `
+    <div class="foto-perfil" style="margin-bottom:16px">${avatar(88)}
+      <div style="display:grid;gap:6px"><div class="acciones">
+        <label class="btn sm" for="ajFoto" style="cursor:pointer">Cambiar foto</label><input type="file" id="ajFoto" accept="image/*" hidden>
+        ${miFoto() ? '<button class="btn sm" data-quitar-foto>Quitar</button>' : ''}</div>
+        <span class="hint">Se guarda solo en este dispositivo.</span></div></div>
+    ${c ? `<form class="f" id="fPerfil">
+      <div class="fr2"><div class="fr"><label for="pfNom">Nombre</label><input id="pfNom" required value="${esc(c.nombre)}"></div>
+        <div class="fr"><label for="pfApe">Apellidos</label><input id="pfApe" required value="${esc(c.apellidos)}"></div></div>
+      <div class="fr2"><div class="fr"><label for="pfTel">Teléfono</label><input id="pfTel" type="tel" value="${esc(c.telefono || '')}"></div>
+        <div class="fr"><label for="pfFn">Fecha de nacimiento</label><input id="pfFn" type="date" value="${esc(c.fecha_nacimiento || '')}"></div></div>
+      <div class="fr2"><div class="fr"><label>DNI</label><input value="${esc(c.dni_cliente)}" disabled></div>
+        <div class="fr"><label>Cliente desde</label><input value="${fmtCorta(c.fecha_alta)}" disabled></div></div>
+      <div class="acciones fin"><button class="btn primary">Guardar cambios</button></div>
+    </form>` : '<p class="muted">Tus datos personales los gestiona recepción.</p>'}`;
+  else if (sec === 'apariencia') cuerpo =
+    opcion('Tema', 'Automático sigue el modo claro u oscuro de tu móvil u ordenador.', elegir('tema', [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']])) +
+    opcion('Color', 'El color de los botones y de tus clases reservadas.', `<div class="colores" role="group">${Object.entries(COLORES).map(([n, [claro, vivo]]) =>
+      `<button type="button" data-ajuste="color" data-valor="${n}" aria-pressed="${a.color === n}" aria-label="${mayus(n)}" title="${mayus(n)}" style="background:linear-gradient(135deg,${claro} 50%,${vivo} 50%)"></button>`).join('')}</div>`) +
+    opcion('Tamaño del texto', 'Grande amplía toda la app para leerla mejor.', elegir('texto', [['normal', 'Normal'], ['grande', 'Grande']])) +
+    (U.dniCliente ? opcion('Pantalla al entrar', 'Lo primero que ves al abrir la app.', elegir('inicio', [['cliente', 'Mi horario'], ['reservar', 'Reservar']])) : '');
+  else if (sec === 'notificaciones') {
+    const soporta = 'Notification' in window, bloqueadas = soporta && Notification.permission === 'denied';
+    cuerpo =
+      opcion('Recordatorio de mis clases', soporta ? (bloqueadas ? 'El navegador tiene bloqueadas las notificaciones de esta web: actívalas en sus ajustes.' : 'Un aviso del navegador antes de cada clase reservada.') : 'Este navegador no permite notificaciones.',
+        `<label class="interruptor"><input type="checkbox" id="ajNotif" ${a.notif ? 'checked' : ''} ${!soporta || bloqueadas ? 'disabled' : ''} aria-label="Recordatorio de mis clases"><span></span></label>`) +
+      opcion('¿Cuánto antes?', 'Cuándo llega el aviso.', `<select id="ajAntelacion" class="btn" ${a.notif ? '' : 'disabled'}>${[[30, '30 minutos'], [60, '1 hora'], [120, '2 horas'], [1440, '1 día']].map(([v, t]) => `<option value="${v}" ${a.antelacion === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`) +
+      opcion('Probar', 'Envía un aviso de prueba ahora.', `<button class="btn sm" data-probar-notif ${a.notif ? '' : 'disabled'}>Enviar prueba</button>`) +
+      `<p class="aviso" style="margin-top:8px">Los avisos llegan mientras la app esté abierta en el navegador. Para que te avise tu móvil aunque la cierres, añade cada clase a tu calendario desde <b>Mi horario</b> o desde su ficha (Google Calendar o iPhone): el evento ya lleva un aviso 1 hora antes.</p>`;
+  } else if (sec === 'cuenta') cuerpo =
+    opcion('Email', 'Con él inicias sesión.', `<span>${esc(U.sesion.user.email)}</span>`) +
+    (U.dniCliente ? opcion('Suscripción de este mes', 'Se elige cada mes al pagar.', `<span>${esc(nombreSusc(suscMes(U.dniCliente, now().getFullYear(), now().getMonth() + 1)))}</span>`) : '') +
+    `<form class="f" id="fClave" style="padding:14px 0;border-top:1px solid var(--line)">
+      <span class="t" style="font-weight:700">Cambiar contraseña</span>
+      <div class="fr2"><div class="fr"><label for="clNueva">Nueva contraseña</label><input id="clNueva" type="password" minlength="6" required autocomplete="new-password"></div>
+        <div class="fr"><label for="clRep">Repítela</label><input id="clRep" type="password" minlength="6" required autocomplete="new-password"></div></div>
+      <div class="acciones fin"><button class="btn primary">Cambiar contraseña</button></div></form>` +
+    opcion('Borrar datos de este dispositivo', 'Quita tu foto y vuelve a los ajustes de fábrica. No toca tus reservas ni tus pagos.', `<button class="btn sm" data-borrar-local>Borrar</button>`) +
+    opcion('Cerrar sesión', 'Recomendado si usas un ordenador compartido.', `<button class="btn sm danger" data-salir>Cerrar sesión</button>`) +
+    `<p class="hint" style="margin-top:8px">¿Quieres darte de baja? Pídelo en recepción.</p>`;
+  return `
+  <section class="ajustes">
+    <nav class="menu-aj" aria-label="Ajustes">${SECCIONES_AJ.map(([id, ico, t]) => `<button data-ajustes="${id}" aria-pressed="${sec === id}"><span class="ico" aria-hidden="true">${ico}</span>${t}</button>`).join('')}</nav>
+    <div class="panel"><div class="panel-head"><h2>${SECCIONES_AJ.find(x => x[0] === sec)[2]}</h2></div>${cuerpo}</div>
+  </section>`;
 }
 
 // Entrenador.
@@ -937,12 +1386,13 @@ function render() {
     ? vistas.map(v => `<button type="button" data-vista="${v.id}" aria-pressed="${v.id === UI.vista}">${v.txt}</button>`).join('')
     : PANTALLAS.map(p => `<button type="button" data-pantalla="${p.id}" aria-pressed="${p.id === pantallaActual()}">${p.txt}</button>`).join('');
   document.getElementById('who').innerHTML = U.sesion
-    ? `<span class="email">${esc(U.sesion.user.email)}</span><button class="btn sm" data-salir>Cerrar sesión</button>`
+    ? `<button class="perfil-btn" data-vista="ajustes" title="Ajustes">${avatar(32)}<span class="nombre">${esc(miNombre())}</span></button>`
     : `<button class="btn sm primary" data-iniciar>Iniciar sesión</button>`;
 
   const app = document.getElementById('app');
   if (UI.cargando) { app.innerHTML = '<section class="panel"><p class="muted">Cargando…</p></section>'; return; }
-  const vistasHTML = { cliente: vistaCliente, pagos: vistaPagos, entrenador: vistaEntrenador, recepcion: vistaRecepcion, ficha: vistaFicha };
+  const vistasHTML = { cliente: vistaCliente, reservar: vistaReservar, pagos: vistaPagos, ajustes: vistaAjustes,
+    entrenador: vistaEntrenador, recepcion: vistaRecepcion, ficha: vistaFicha };
   app.innerHTML = U.sesion ? vistasHTML[UI.vista]() : vistaPublica();
 
   // En Pagos, el botón dice cuánto se va a pagar según la suscripción elegida.
@@ -970,7 +1420,33 @@ function render() {
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
-  if (d.vista) { UI.vista = d.vista; UI.abierta = null; render(); window.scrollTo(0, 0); }
+  // Los botones de acción de una ventana la cierran (luego sale el aviso).
+  if (b.closest('#modal') && (d.reservar || d.cancelar || d.vista)) cerrarModal();
+  if (d.vista) {
+    UI.vista = d.vista; UI.abierta = null;
+    // En Pagos se abre directamente el primer mes que falte por pagar.
+    if (d.vista === 'pagos') UI.mesPago = Math.max(0, mesesPagables().findIndex(o => !pagoMes(U.dniCliente, o.y, o.m)));
+    render(); window.scrollTo(0, 0);
+  }
+  else if (d.verClase) modalClase(Number(d.verClase));
+  else if (d.dia) modalDia(d.dia);
+  else if (d.semanaH !== undefined) { UI.semanaH = d.semanaH === '0' ? 0 : UI.semanaH + Number(d.semanaH); render(); }
+  else if (d.mesRes) { UI.mesRes = Math.min(2, Math.max(0, UI.mesRes + Number(d.mesRes))); render(); }
+  else if (d.filtro !== undefined) { UI.filtro = d.filtro ? Number(d.filtro) : null; render(); }
+  else if (d.recibo) modalRecibo(Number(d.recibo));
+  else if ('historial' in d) modalHistorial();
+  else if ('verPagos' in d) { UI.verPagos = !UI.verPagos; render(); }
+  else if (d.ajustes) { UI.ajustes = d.ajustes; render(); }
+  else if (d.ajuste) { guardarAjuste(d.ajuste, d.valor); render(); }
+  else if ('quitarFoto' in d) { localStorage.removeItem(claveFoto()); render(); toast('Foto quitada.'); }
+  else if ('probarNotif' in d) { if (!avisar('Así te avisaremos', 'Por ejemplo: Yoga a las 09:00 con Lucía.')) toast('Este navegador no deja mostrar el aviso aquí.', true); }
+  else if ('borrarLocal' in d) {
+    confirmar('¿Borrar tu foto y tus ajustes de este dispositivo?', () => {
+      localStorage.removeItem('ajustes'); localStorage.removeItem('avisadas'); localStorage.removeItem(claveFoto());
+      aplicarAjustes(); render(); toast('Datos de este dispositivo borrados.');
+    });
+    document.getElementById('mSi').textContent = 'Sí, borrar';
+  }
   else if (d.acceso) { UI.modoAcceso = d.acceso; render(); }
   else if (d.pantalla) irA(d.pantalla);
   else if ('iniciar' in d) { UI.modoAcceso = 'entrar'; irA('inicio', true); }
@@ -985,6 +1461,13 @@ document.addEventListener('click', e => {
   else if ('verTodas' in d) { UI.verTodas = !UI.verTodas; render(); }
   else if (d.pagar) modalPago(d.pagar);
   else if (d.mesPago) { UI.mesPago = Number(d.mesPago); render(); }
+});
+
+// Ajustes que se aplican al momento (sin botón de guardar).
+document.addEventListener('change', e => {
+  if (e.target.id === 'ajFoto') cargarFoto(e.target.files[0]);
+  else if (e.target.id === 'ajNotif') activarNotificaciones(e.target.checked);
+  else if (e.target.id === 'ajAntelacion') { guardarAjuste('antelacion', Number(e.target.value)); toast('Guardado.'); }
 });
 
 // Formularios: también un único "escuchador" para todos.
@@ -1010,6 +1493,18 @@ document.addEventListener('submit', async e => {
     }), null, 'cliente');
     if (ok) { await actualizarSesion(U.sesion); toast('Ficha guardada. Paga tu suscripción en la pestaña Pagos y ya podrás reservar.'); }
     return;
+  }
+  if (f.id === 'fPerfil') {
+    return guardar(clienteSupabase.from('cliente').update({
+      nombre: v('pfNom'), apellidos: v('pfApe'), telefono: nulo(v('pfTel')), fecha_nacimiento: nulo(v('pfFn')),
+    }).eq('dni_cliente', U.dniCliente), 'Datos guardados.', 'cliente');
+  }
+  if (f.id === 'fClave') {
+    const nueva = document.getElementById('clNueva').value;
+    if (nueva !== document.getElementById('clRep').value) return toast('Las dos contraseñas no coinciden.', true);
+    const { error } = await clienteSupabase.auth.updateUser({ password: nueva });
+    if (error) return toast('No se pudo cambiar la contraseña: ' + error.message, true);
+    f.reset(); return toast('Contraseña cambiada.');
   }
   if (f.id === 'fAct') {
     return guardar(clienteSupabase.from('actividad').insert({
