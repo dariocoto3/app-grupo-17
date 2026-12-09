@@ -114,6 +114,22 @@ entrenadores, registrar pagos, crear actividades y ver todos los clientes,
 pagos y reservas (migraciones `004_administrador` y `006_reglas_del_centro`).
 En la web es la pestaña **Recepción**.
 
+Pantallas de la web (todo en `index.html`):
+
+- Sin sesión: **Inicio** (con el acceso), **Planes y tarifas**, **Dónde
+  estamos** y **Quiénes somos**. Son un boceto: los datos del centro y del
+  equipo están en las constantes `INFO_CENTRO` y `EQUIPO`.
+- Cliente: **Mi horario** (semana con sus clases, cupo del mes y próxima
+  clase con botón para añadirla a Google Calendar o al iPhone), **Reservar**
+  (calendario del mes; al pulsar una clase se abre su ficha), **Pagos** y
+  **Ajustes**.
+- **Ajustes** (para todos): tema claro u oscuro, color, tamaño del texto,
+  foto de perfil y recordatorios. Se guardan en el navegador (`localStorage`),
+  no en Supabase. Lo único que va a la base de datos es la ficha del cliente
+  (nombre, apellidos, teléfono, fecha de nacimiento) y el cambio de contraseña.
+- Idea de diseño: cada pantalla debe caber sin deslizar; si no cabe, mejor
+  otra pestaña o una ventana que una página larga.
+
 Datos de ejemplo (inventados) en `supabase/datos_ejemplo.sql`: no es una
 migración, solo añade filas.
 
