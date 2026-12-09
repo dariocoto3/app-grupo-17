@@ -51,7 +51,7 @@ JavaScript de la web:
 
 Migraciones aplicadas en el proyecto: `001_tablas`, `002_seguridad`,
 `003_funciones_privadas`, `004_administrador`,
-`005_politicas_admin_formato`.
+`005_politicas_admin_formato`, `006_reglas_del_centro`.
 
 ## Modelo de datos (resumen)
 
@@ -76,14 +76,35 @@ Relaciones:
 
 Reglas de negocio implementadas en la base de datos:
 
-- Un cliente no puede tener más de **8 reservas confirmadas** en clases del
-  mismo mes.
-- Solo se puede reservar una clase `programada` y que no haya pasado.
+- Un cliente no puede tener más de **8 reservas confirmadas** en clases
+  programadas del mismo mes (las clases canceladas no cuentan).
+- Solo se puede reservar una clase `programada`, hasta **2 horas antes** de
+  que empiece, y si el cliente ha **pagado la mensualidad** de ese mes.
+- **6 plazas** por clase.
+- Las clases son de **lunes a viernes**, de 07:00 a 12:00 o de 16:00 a 21:00,
+  en el futuro y **sin solaparse** (hay una sola sala).
+- Mensualidad: 65 € (se paga en recepción; la registra el administrador).
+
+Estas reglas están en los triggers `comprobar_reserva` y `comprobar_clase`
+(migración `006_reglas_del_centro`). La web también las conoce (constantes al
+principio de la lógica de `index.html`), pero solo para avisar antes: quien
+manda es la base de datos.
+
+Funciones que la web llama con `rpc` (están en `public` a propósito):
+
+- `plazas_ocupadas(p_desde, p_hasta)`: plazas ocupadas por clase, sin decir
+  quién las ocupa.
+- `enlazar_mi_ficha_de_entrenador()`: enlaza la ficha que dio de alta
+  recepción con la cuenta del entrenador (mismo email, ya confirmado).
 
 Administrador: un usuario cuya cuenta lleva `"rol": "admin"` en
 `app_metadata` (solo se pone desde el panel de Supabase). Puede dar de alta
-entrenadores, registrar pagos y ver todos los clientes y pagos
-(migración `004_administrador`).
+entrenadores, registrar pagos, crear actividades y ver todos los clientes,
+pagos y reservas (migraciones `004_administrador` y `006_reglas_del_centro`).
+En la web es la pestaña **Recepción**.
+
+Datos de ejemplo (inventados) en `supabase/datos_ejemplo.sql`: no es una
+migración, solo añade filas.
 
 Las contraseñas **no** se guardan en nuestras tablas: las gestiona Supabase Auth
 (`auth.users`), y `cliente.usuario_id` / `entrenador.usuario_id` enlazan con ella.
