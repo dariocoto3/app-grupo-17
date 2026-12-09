@@ -1,7 +1,7 @@
 # app-grupo-17
 
-Aplicación web para un **centro de entrenamiento**: los clientes pagan una
-mensualidad que les da derecho a un máximo de 8 clases al mes, los
+Aplicación web para un **centro de entrenamiento**: los clientes pagan cada
+mes una suscripción (básica, 4 clases; estándar, 8; premium, 12), los
 entrenadores proponen clases de distintas actividades y los clientes se
 apuntan a ellas.
 

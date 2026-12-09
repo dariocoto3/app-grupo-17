@@ -127,6 +127,19 @@ tbody tr:last-child td{border-bottom:0}
 td{font-variant-numeric:tabular-nums}
 .rules{margin:0;padding-left:18px;display:grid;gap:4px}
 
+/* Suscripciones (portada y pestaña Pagos) */
+.planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.plan{border:1px solid var(--line);border-top:5px solid var(--entity);border-radius:10px;padding:12px 14px;display:grid;gap:4px;align-content:start;position:relative;background:var(--surface)}
+.plan .tipo{font-family:var(--display);font-size:20px;font-weight:700}
+.plan .precio{font-family:var(--display);font-size:32px;line-height:1}
+.plan .precio small{font-size:15px;color:var(--muted)}
+label.plan{cursor:pointer}
+label.plan input{position:absolute;opacity:0;pointer-events:none}
+label.plan:has(input:checked){border-color:var(--accent);border-top-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--rel) 9%,var(--surface))}
+label.plan:has(input:focus-visible){outline:3px solid var(--rel);outline-offset:2px}
+.mes-pago{display:flex;gap:8px;flex-wrap:wrap}
+.aviso{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--muted)}
+
 /* Portada (sin sesión) */
 .hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
 @media (max-width:860px){.hero{grid-template-columns:1fr}}
@@ -212,7 +225,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'
    Quien de verdad las hace cumplir es la base de datos (migración 006).
    Aquí se repiten solo para avisar antes y desactivar botones.
    --------------------------------------------------------------------- */
-const MAX_CLASES_MES = 8, AFORO = 6, CUOTA = 65, ANTELACION_H = 2;
+// El máximo de clases al mes ya no es fijo: depende de la suscripción pagada.
+const AFORO = 6, ANTELACION_H = 2;
 const FRANJAS = [['07:00', '12:00'], ['16:00', '21:00']];
 const HORARIO_TXT = 'lunes a viernes de 07:00 a 12:00 y de 16:00 a 21:00';
 const esLaborable = s => { const w = parseISO(s).getDay(); return w >= 1 && w <= 5; };
@@ -225,9 +239,9 @@ const reservaCerrada = cl => inicioDe(cl) - now() < ANTELACION_H * 3600e3;
    U  = quién ha iniciado sesión y qué papeles tiene.
    UI = lo que se está viendo ahora (pestaña, semana…).
    --------------------------------------------------------------------- */
-let D = { actividades: [], entrenadores: [], clientes: [], clases: [], reservas: [], pagos: [], ocupadas: {} };
+let D = { actividades: [], suscripciones: [], entrenadores: [], clientes: [], clases: [], reservas: [], pagos: [], ocupadas: {} };
 let U = { sesion: null, dniCliente: null, dniEntrenador: null, esAdmin: false };
-const UI = { vista: null, semana: 0, abierta: null, verTodas: false, modoAcceso: 'entrar', cargando: true };
+const UI = { vista: null, mesPago: 0, semana: 0, abierta: null, verTodas: false, modoAcceso: 'entrar', cargando: true };
 
 // Consultas rápidas sobre los datos ya cargados.
 const actDe = cod => D.actividades.find(a => a.codigo_actividad === cod) || { nombre: '¿?', nivel: '', duracion: 60 };
@@ -239,7 +253,13 @@ const reservaDe = (dni, cod) => D.reservas.find(r => r.dni_cliente === dni && r.
 const reservaActiva = (dni, cod) => { const r = reservaDe(dni, cod); return r && r.estado === 'confirmada' ? r : null; };
 const reservasConf = cod => D.reservas.filter(r => r.codigo_clase === cod && r.estado === 'confirmada');
 const pagoMes = (dni, y, m) => D.pagos.find(p => p.dni_cliente === dni && p.anio === y && p.mes === m);
-// Clases que cuentan para el límite de 8: reservas confirmadas en clases programadas de ese mes.
+// Suscripciones: el pago de cada mes dice cuál es (pago.codigo_suscripcion).
+const suscDe = cod => D.suscripciones.find(s => s.codigo_suscripcion === cod);
+const NOMBRE_TIPO = { basica: 'Básica', estandar: 'Estándar', premium: 'Premium' };
+const nombreSusc = s => s ? NOMBRE_TIPO[s.tipo] || s.tipo : '—';
+const suscMes = (dni, y, m) => { const p = pagoMes(dni, y, m); return p ? suscDe(p.codigo_suscripcion) : null; };
+const maxClases = (dni, y, m) => suscMes(dni, y, m)?.max_clases_mes ?? 0;
+// Clases que cuentan para el límite del mes: reservas confirmadas en clases programadas de ese mes.
 const clasesMes = (dni, y, m) => D.reservas.filter(r => {
   if (r.dni_cliente !== dni || r.estado !== 'confirmada') return false;
   const c = claseDe(r.codigo_clase); if (!c || c.estado !== 'programada') return false;
@@ -248,12 +268,13 @@ const clasesMes = (dni, y, m) => D.reservas.filter(r => {
 
 /* ---------------------------------------------------------------------
    4.5 · LEER DATOS DE SUPABASE
-   Se piden las seis tablas a la vez (Promise.all). Si RLS no deja ver una
+   Se piden las siete tablas a la vez (Promise.all). Si RLS no deja ver una
    fila, Supabase no la devuelve: por eso cada usuario ve cosas distintas.
    --------------------------------------------------------------------- */
 async function cargarDatos() {
   const pedir = (tabla, orden) => clienteSupabase.from(tabla).select('*').order(orden);
-  const consultas = [pedir('actividad', 'nombre')];
+  // actividad y suscripcion las puede ver cualquiera, incluso sin sesión.
+  const consultas = [pedir('actividad', 'nombre'), pedir('suscripcion', 'precio_mensual')];
   if (U.sesion) {
     consultas.push(pedir('entrenador', 'nombre'), pedir('cliente', 'apellidos'),
       pedir('clase', 'fecha'), pedir('reserva', 'fecha_reserva'), pedir('pago', 'fecha_pago'));
@@ -265,11 +286,13 @@ async function cargarDatos() {
   const datos = res.map(r => r.data || []);
   const corta = h => (h || '').slice(0, 5);             // '09:00:00' -> '09:00'
   D.actividades = datos[0];
-  D.entrenadores = datos[1] || [];
-  D.clientes = datos[2] || [];
-  D.clases = (datos[3] || []).map(c => ({ ...c, hora_inicio: corta(c.hora_inicio), hora_fin: corta(c.hora_fin) }));
-  D.reservas = (datos[4] || []).map(r => ({ ...r, hora_reserva: corta(r.hora_reserva) }));
-  D.pagos = (datos[5] || []).map(p => ({ ...p, importe: Number(p.importe) }));
+  // numeric llega como texto ("65.00"): lo pasamos a número.
+  D.suscripciones = datos[1].map(s => ({ ...s, precio_mensual: Number(s.precio_mensual) }));
+  D.entrenadores = datos[2] || [];
+  D.clientes = datos[3] || [];
+  D.clases = (datos[4] || []).map(c => ({ ...c, hora_inicio: corta(c.hora_inicio), hora_fin: corta(c.hora_fin) }));
+  D.reservas = (datos[5] || []).map(r => ({ ...r, hora_reserva: corta(r.hora_reserva) }));
+  D.pagos = (datos[6] || []).map(p => ({ ...p, importe: Number(p.importe) }));
 
   // Plazas ocupadas de cada clase. Un cliente solo ve SUS reservas, así que
   // se lo preguntamos a la función plazas_ocupadas (dice cuántas, no quién).
@@ -326,7 +349,7 @@ async function actualizarSesion(sesion) {
 function vistasDisponibles() {
   if (!U.sesion) return [];
   const v = [];
-  if (U.dniCliente) v.push({ id: 'cliente', txt: 'Cliente' });
+  if (U.dniCliente) v.push({ id: 'cliente', txt: 'Cliente' }, { id: 'pagos', txt: 'Pagos' });
   if (U.dniEntrenador) v.push({ id: 'entrenador', txt: 'Entrenador' });
   if (U.esAdmin) v.push({ id: 'recepcion', txt: 'Recepción' });
   if (!v.length) v.push({ id: 'ficha', txt: 'Mi ficha' });
@@ -365,7 +388,7 @@ function traducirError(error, contexto) {
   if (error.code === 'P0001') return error.message;
   if (error.code === '42501') return 'No tienes permiso para hacer eso (lo impide una política RLS).';
   if (error.code === '23505') return ({
-    pago: 'Ese cliente ya tiene pagado ese mes. Solo hay un pago por mes.',
+    pago: 'Ese mes ya está pagado. Solo hay un pago por mes.',
     actividad: 'Ya existe una actividad con ese nombre.',
     entrenador: 'Ya existe un entrenador con ese DNI o ese email.',
     cliente: 'Ya existe un cliente con ese DNI o ese email.',
@@ -404,8 +427,9 @@ function motivoNoReservar(dni, cl) {
   if (reservaActiva(dni, cl.codigo_clase)) return 'Ya tienes plaza en esta clase.';
   if (ocupadas(cl.codigo_clase) >= AFORO) return `Clase completa: ${AFORO} de ${AFORO} plazas.`;
   const d = parseISO(cl.fecha), y = d.getFullYear(), m = d.getMonth() + 1;
-  if (!pagoMes(dni, y, m)) return `No has pagado la mensualidad de ${MESES[m - 1]}. Págala en recepción para reservar.`;
-  if (clasesMes(dni, y, m) >= MAX_CLASES_MES) return `Ya tienes ${MAX_CLASES_MES} clases en ${MESES[m - 1]}, el máximo de tu mensualidad.`;
+  if (!pagoMes(dni, y, m)) return `No has pagado la mensualidad de ${MESES[m - 1]}. Págala en la pestaña Pagos para reservar.`;
+  const max = maxClases(dni, y, m);
+  if (clasesMes(dni, y, m) >= max) return `Ya tienes ${max} clases en ${MESES[m - 1]}, el máximo de tu suscripción ${nombreSusc(suscMes(dni, y, m)).toLowerCase()}.`;
   return null;
 }
 
@@ -433,11 +457,19 @@ function marcarAsistencia(dni, cod, valor) {
     .eq('dni_cliente', dni).eq('codigo_clase', cod));
 }
 
-// Recepción: pagos, actividades y entrenadores.
-function registrarPago(dni, mes, anio, metodo, importe) {
-  return guardar(clienteSupabase.from('pago').insert({ dni_cliente: dni, mes, anio, metodo_pago: metodo, importe }),
-    `Pago registrado: ${importe} € · ${MESES[mes - 1]} ${anio}.`, 'pago');
+// Pagos: los usan el cliente (pestaña Pagos) y recepción.
+// El importe lo pone la base de datos (trigger pago_preparar) a partir del
+// precio de la suscripción: aunque aquí se enviara otro, no serviría de nada.
+function registrarPago(dni, mes, anio, metodo, codSusc) {
+  const s = suscDe(codSusc);
+  return guardar(clienteSupabase.from('pago').insert({
+    dni_cliente: dni, mes, anio, metodo_pago: metodo, codigo_suscripcion: codSusc, importe: s.precio_mensual,
+  }), `Pago registrado: suscripción ${nombreSusc(s).toLowerCase()} de ${MESES[mes - 1]} ${anio} (${s.precio_mensual} €).`, 'pago');
 }
+// Las opciones de mes para pagar: el actual y el siguiente.
+const mesesPagables = () => { const T = now();
+  return [0, 1].map(k => { const d = new Date(T.getFullYear(), T.getMonth() + k, 1); return { m: d.getMonth() + 1, y: d.getFullYear() }; }); };
+const opcionesMetodo = '<option value="tarjeta">Tarjeta</option><option value="bizum">Bizum</option><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option>';
 
 /* ---------------------------------------------------------------------
    4.8 · AVISOS (toast) Y VENTANAS (modal)
@@ -460,23 +492,22 @@ function confirmar(msg, siAcepta) {
   document.getElementById('mSi').onclick = () => { cerrarModal(); siAcepta(); };
 }
 function modalPago(dni) {
-  const c = cliDe(dni), T = now();
-  const opciones = [0, 1].map(k => { const d = new Date(T.getFullYear(), T.getMonth() + k, 1); return { m: d.getMonth() + 1, y: d.getFullYear() }; });
+  const c = cliDe(dni), opciones = mesesPagables();
   abrirModal(`<h3>Registrar pago</h3>
-    <p class="muted small">${esc(c.nombre)} ${esc(c.apellidos)} · da derecho a ${MAX_CLASES_MES} clases en ese mes.</p>
+    <p class="muted small">${esc(c.nombre)} ${esc(c.apellidos)}</p>
     <form class="f" id="fPago">
       <div class="fr"><label for="pMes">Mes</label><select id="pMes">${opciones.map(o => { const p = pagoMes(dni, o.y, o.m);
         return `<option value="${o.m}-${o.y}" ${p ? 'disabled' : ''}>${mayus(MESES[o.m - 1])} ${o.y}${p ? ' (pagado)' : ''}</option>`; }).join('')}</select></div>
       <div class="fr2">
-        <div class="fr"><label for="pMet">Método de pago</label><select id="pMet"><option value="tarjeta">Tarjeta</option><option value="bizum">Bizum</option><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option></select></div>
-        <div class="fr"><label for="pImp">Importe (€)</label><input id="pImp" type="number" min="0.01" step="0.01" value="${CUOTA}" required></div>
+        <div class="fr"><label for="pSus">Suscripción</label><select id="pSus">${D.suscripciones.map(s => `<option value="${s.codigo_suscripcion}" ${s.tipo === 'estandar' ? 'selected' : ''}>${esc(nombreSusc(s))} · ${s.max_clases_mes} clases · ${s.precio_mensual} €</option>`).join('')}</select></div>
+        <div class="fr"><label for="pMet">Método de pago</label><select id="pMet">${opcionesMetodo}</select></div>
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-cerrar>Volver</button><button class="btn primary">Registrar pago</button></div>
     </form>`);
   document.getElementById('fPago').onsubmit = async e => {
     e.preventDefault();
     const [m, y] = document.getElementById('pMes').value.split('-').map(Number);
-    if (await registrarPago(dni, m, y, document.getElementById('pMet').value, Number(document.getElementById('pImp').value))) cerrarModal();
+    if (await registrarPago(dni, m, y, document.getElementById('pMet').value, Number(document.getElementById('pSus').value))) cerrarModal();
   };
 }
 document.getElementById('modalBg').addEventListener('click', e => { if (e.target.id === 'modalBg' || e.target.closest('[data-cerrar]')) cerrarModal(); });
@@ -495,12 +526,12 @@ function vistaPortada() {
   <section class="hero">
     <div class="panel" style="display:grid;gap:12px">
       <h2>Reserva tus clases</h2>
-      <p>Con tu mensualidad tienes <b>${MAX_CLASES_MES} clases al mes</b>. Elige día y hora en el calendario y apúntate en un clic.</p>
+      <p>Elige tu suscripción, págala desde la app y apúntate a las clases en un clic.</p>
       <ul class="rules">
         <li>Horario: ${HORARIO_TXT}.</li>
         <li>Una sala y ${AFORO} plazas por clase.</li>
         <li>Las reservas se cierran ${ANTELACION_H} horas antes de empezar. Puedes cancelar hasta que empiece la clase.</li>
-        <li>La mensualidad (${CUOTA} €) se paga en recepción.</li>
+        <li>La mensualidad se paga en la pestaña <b>Pagos</b>; cada mes puedes cambiar de suscripción.</li>
       </ul>
     </div>
     <div class="panel">
@@ -515,6 +546,10 @@ function vistaPortada() {
         <p class="hint">${entrar ? '¿Es tu primera vez? Pulsa «Crear cuenta».' : 'Después de crearla completarás tu ficha de cliente. Si eres entrenador, usa el email con el que te dieron de alta en recepción.'}</p>
       </form>
     </div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Suscripciones</h2><span class="muted small">Precio al mes</span></div>
+    <div class="planes">${D.suscripciones.map(s => tarjetaPlan(s)).join('')}</div>
   </section>
   <section class="panel">
     <div class="panel-head"><h2>Actividades</h2><span class="muted small">${D.actividades.length} actividades</span></div>
@@ -551,6 +586,7 @@ function vistaFicha() {
 function vistaCliente() {
   const c = cliDe(U.dniCliente), T = now(), y = T.getFullYear(), m = T.getMonth() + 1;
   const usadas = clasesMes(c.dni_cliente, y, m), pagado = pagoMes(c.dni_cliente, y, m);
+  const susc = suscMes(c.dni_cliente, y, m), max = susc?.max_clases_mes ?? 0;
   const mias = D.reservas.filter(r => r.dni_cliente === c.dni_cliente && r.estado === 'confirmada')
     .map(r => claseDe(r.codigo_clase)).filter(cl => cl && cl.estado === 'programada' && inicioDe(cl) > T)
     .sort((a, b) => inicioDe(a) - inicioDe(b));
@@ -563,14 +599,15 @@ function vistaCliente() {
 
   return `
   <section class="tiles">
-    <div class="tile"><span class="k">Mensualidad de ${MESES[m - 1]}</span>
-      <span class="v">${pagado ? 'Pagada' : 'Pendiente'}</span>
-      <span class="small">${pagado ? `<span class="pill ok">${pagado.importe} € · ${esc(mayus(pagado.metodo_pago))} · ${fmtCorta(pagado.fecha_pago)}</span>`
-        : `<span class="pill warn">Págala en recepción</span> <span class="muted">Sin pago no puedes reservar.</span>`}</span></div>
+    <div class="tile"><span class="k">Suscripción de ${MESES[m - 1]}</span>
+      <span class="v">${pagado ? esc(nombreSusc(susc)) : 'Pendiente'}</span>
+      <span class="small">${pagado ? `<span class="pill ok">Pagada · ${pagado.importe} € · ${fmtCorta(pagado.fecha_pago)}</span>`
+        : `<button class="btn primary sm" data-vista="pagos">Pagar ahora</button> <span class="muted">Sin pago no puedes reservar.</span>`}</span></div>
     <div class="tile"><span class="k">Clases reservadas en ${MESES[m - 1]}</span>
-      <span class="v num">${usadas} <span class="muted" style="font-size:20px">de ${MAX_CLASES_MES}</span></span>
-      <div class="meter" aria-hidden="true">${[...Array(MAX_CLASES_MES)].map((_, i) => `<span class="${i < usadas ? 'on' : ''}"></span>`).join('')}</div>
-      <span class="small muted">Te quedan ${Math.max(0, MAX_CLASES_MES - usadas)} este mes.</span></div>
+      ${max ? `<span class="v num">${usadas} <span class="muted" style="font-size:20px">de ${max}</span></span>
+      <div class="meter" style="grid-template-columns:repeat(${max},1fr)" aria-hidden="true">${[...Array(max)].map((_, i) => `<span class="${i < usadas ? 'on' : ''}"></span>`).join('')}</div>
+      <span class="small muted">Te quedan ${Math.max(0, max - usadas)} este mes.</span>`
+      : `<span class="v num">${usadas}</span><span class="small muted">Paga una suscripción para poder reservar.</span>`}</div>
     <div class="tile"><span class="k">Tu próxima clase</span>
       ${prox ? `<span class="v">${esc(actDe(prox.codigo_actividad).nombre)}</span><span class="small">${fmtLarga(prox.fecha)} · ${prox.hora_inicio}–${prox.hora_fin} · con ${esc(entDe(prox.dni_entrenador).nombre)}</span>`
         : `<span class="v">Ninguna</span><span class="small muted">Elige una clase en el calendario.</span>`}</div>
@@ -598,11 +635,53 @@ function vistaCliente() {
         <div><b>${esc(actDe(cl.codigo_actividad).nombre)}</b><div class="small muted">${fmtLarga(cl.fecha)} · ${cl.hora_inicio}–${cl.hora_fin} · ${esc(entDe(cl.dni_entrenador).nombre)}</div></div>
         <button class="btn sm danger" data-cancelar="${cl.codigo_clase}">Cancelar</button></div>`).join('') : '<p class="muted">No tienes reservas próximas.</p>'}</div>
     </div>
-    <div class="panel"><div class="panel-head"><h2>Mis pagos</h2><span class="muted small">${CUOTA} € al mes, en recepción</span></div>
-      <div class="list">${pagos.length ? pagos.map(p => `<div class="li"><span class="pill ok">Pagado</span>
-        <div><b>${mayus(MESES[p.mes - 1])} ${p.anio}</b><div class="small muted">Pago ${p.codigo_pago} · ${esc(mayus(p.metodo_pago))} · ${fmtCorta(p.fecha_pago)}</div></div>
-        <span class="num">${p.importe} €</span></div>`).join('') : '<p class="muted">Aún no hay pagos registrados.</p>'}</div>
+    <div class="panel"><div class="panel-head"><h2>Mis pagos</h2><button class="btn sm" data-vista="pagos">Ir a Pagos</button></div>
+      ${listaPagos(pagos.slice(0, 4))}
     </div>
+  </section>`;
+}
+// Tarjeta de una suscripción. Con "radio" se puede elegir (pestaña Pagos).
+function tarjetaPlan(s, radio) {
+  const dentro = `<span class="tipo">${esc(nombreSusc(s))}</span>
+    <span class="precio num">${s.precio_mensual} € <small>/ mes</small></span>
+    <span><b>${s.max_clases_mes} clases</b> al mes</span>
+    ${s.descripcion ? `<span class="small muted">${esc(s.descripcion)}</span>` : ''}`;
+  return radio ? `<label class="plan"><input type="radio" name="plan" value="${s.codigo_suscripcion}" ${radio.marcada ? 'checked' : ''}>${dentro}</label>`
+               : `<div class="plan">${dentro}</div>`;
+}
+function listaPagos(pagos) {
+  return `<div class="list">${pagos.length ? pagos.map(p => `<div class="li"><span class="pill ok">Pagado</span>
+    <div><b>${mayus(MESES[p.mes - 1])} ${p.anio} · ${esc(nombreSusc(suscDe(p.codigo_suscripcion)))}</b><div class="small muted">Pago ${p.codigo_pago} · ${esc(mayus(p.metodo_pago))} · ${fmtCorta(p.fecha_pago)}</div></div>
+    <span class="num">${p.importe} €</span></div>`).join('') : '<p class="muted">Aún no hay pagos.</p>'}</div>`;
+}
+
+// Pagos (cliente): elegir mes y suscripción, y pagar.
+function vistaPagos() {
+  const dni = U.dniCliente, opciones = mesesPagables(), sel = opciones[UI.mesPago];
+  const yaPagado = pagoMes(dni, sel.y, sel.m), susc = yaPagado && suscDe(yaPagado.codigo_suscripcion);
+  // Se propone la misma suscripción del último pago (o la estándar).
+  const ultimo = [...D.pagos].filter(p => p.dni_cliente === dni).sort((a, b) => (b.anio * 12 + b.mes) - (a.anio * 12 + a.mes))[0];
+  const propuesta = ultimo?.codigo_suscripcion ?? D.suscripciones.find(s => s.tipo === 'estandar')?.codigo_suscripcion;
+  const pagos = D.pagos.filter(p => p.dni_cliente === dni).sort((a, b) => (b.anio * 12 + b.mes) - (a.anio * 12 + a.mes));
+  return `
+  <section class="panel">
+    <div class="panel-head"><h2>Pagar mensualidad</h2>
+      <div class="mes-pago" role="group" aria-label="Mes">${opciones.map((o, i) => `<button type="button" class="btn sm ${i === UI.mesPago ? 'primary' : ''}" data-mes-pago="${i}" aria-pressed="${i === UI.mesPago}">${mayus(MESES[o.m - 1])} ${o.y}${pagoMes(dni, o.y, o.m) ? ' ✓' : ''}</button>`).join('')}</div>
+    </div>
+    ${yaPagado ? `<p>Ya tienes pagado <b>${MESES[sel.m - 1]} de ${sel.y}</b> con la suscripción <b>${esc(nombreSusc(susc))}</b>: ${susc.max_clases_mes} clases (${yaPagado.importe} €, ${esc(yaPagado.metodo_pago)}, el ${fmtCorta(yaPagado.fecha_pago)}).</p>
+      <p class="hint" style="margin-top:6px">Solo hay un pago por mes. Si quieres otra suscripción, elígela al pagar el mes siguiente.</p>`
+    : `<form class="f" id="fPagar">
+      <p class="muted">Elige la suscripción de <b>${MESES[sel.m - 1]} de ${sel.y}</b>. Decide cuántas clases puedes reservar ese mes.</p>
+      <div class="planes" role="radiogroup" aria-label="Suscripción">${D.suscripciones.map(s => tarjetaPlan(s, { marcada: s.codigo_suscripcion === propuesta })).join('')}</div>
+      <div class="fr2">
+        <div class="fr"><label for="pgMet">Método de pago</label><select id="pgMet">${opcionesMetodo}</select></div>
+        <div class="fr" style="align-content:end"><button class="btn primary" id="pgBoton">Pagar</button></div>
+      </div>
+      <p class="aviso">Es un pago simulado (proyecto de clase): no se cobra nada de verdad. Se guarda en la tabla <b>pago</b> con el precio de la suscripción.</p>
+    </form>`}
+  </section>
+  <section class="panel"><div class="panel-head"><h2>Historial de pagos</h2><span class="muted small">${pagos.length} pagos</span></div>
+    ${listaPagos(pagos)}
   </section>`;
 }
 const insignia = fecha => { const d = parseISO(fecha); return `<div class="date-badge"><b>${d.getDate()}</b><span>${MESES[d.getMonth()].slice(0, 3)}</span></div>`; };
@@ -703,11 +782,12 @@ function vistaRecepcion() {
     <div class="tile"><span class="k">Clases programadas este mes</span><span class="v num">${D.clases.filter(c => c.estado === 'programada' && parseISO(c.fecha).getMonth() + 1 === m && parseISO(c.fecha).getFullYear() === y).length}</span><span class="small muted">${D.entrenadores.length} entrenadores</span></div>
   </section>
   <section class="panel"><div class="panel-head"><h2>Clientes · ${MESES[m - 1]} ${y}</h2><span class="muted small">Los clientes se dan de alta ellos mismos al crear su cuenta</span></div>
-    <div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>DNI</th><th>Mensualidad</th><th>Clases del mes</th><th>Alta</th><th></th></tr></thead><tbody>
-    ${D.clientes.map(c => { const p = pagoMes(c.dni_cliente, y, m), u = clasesMes(c.dni_cliente, y, m);
+    <div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>DNI</th><th>Mensualidad</th><th>Suscripción</th><th>Clases del mes</th><th>Alta</th><th></th></tr></thead><tbody>
+    ${D.clientes.map(c => { const p = pagoMes(c.dni_cliente, y, m), u = clasesMes(c.dni_cliente, y, m), s = suscMes(c.dni_cliente, y, m);
       return `<tr><td>${esc(c.nombre)} ${esc(c.apellidos)}</td><td>${esc(c.dni_cliente)}</td>
         <td>${p ? '<span class="pill ok">Pagada</span>' : '<span class="pill warn">Pendiente</span>'}</td>
-        <td class="num">${u} / ${MAX_CLASES_MES}</td><td>${fmtCorta(c.fecha_alta)}</td>
+        <td>${s ? esc(nombreSusc(s)) : '—'}</td>
+        <td class="num">${s ? `${u} / ${s.max_clases_mes}` : u}</td><td>${fmtCorta(c.fecha_alta)}</td>
         <td><button class="btn sm ${p ? '' : 'primary'}" data-pagar="${esc(c.dni_cliente)}">Registrar pago</button></td></tr>`; }).join('')}
     </tbody></table></div>
   </section>
@@ -739,8 +819,16 @@ function render() {
 
   const app = document.getElementById('app');
   if (UI.cargando) { app.innerHTML = '<section class="panel"><p class="muted">Cargando…</p></section>'; return; }
-  const vistasHTML = { cliente: vistaCliente, entrenador: vistaEntrenador, recepcion: vistaRecepcion, ficha: vistaFicha };
+  const vistasHTML = { cliente: vistaCliente, pagos: vistaPagos, entrenador: vistaEntrenador, recepcion: vistaRecepcion, ficha: vistaFicha };
   app.innerHTML = U.sesion ? vistasHTML[UI.vista]() : vistaPortada();
+
+  // En Pagos, el botón dice cuánto se va a pagar según la suscripción elegida.
+  const fp = document.getElementById('fPagar');
+  if (fp) {
+    const precio = () => { const s = suscDe(Number(fp.plan.value));
+      document.getElementById('pgBoton').textContent = s ? `Pagar ${s.precio_mensual} € · ${nombreSusc(s)}` : 'Pagar'; };
+    fp.addEventListener('change', precio); precio();
+  }
 
   // Al elegir actividad u hora, se calcula la hora de fin.
   const fc = document.getElementById('fClase');
@@ -770,6 +858,7 @@ document.addEventListener('click', e => {
   else if (d.asistencia) marcarAsistencia(d.dni, Number(d.clase), d.asistencia === 'si');
   else if ('verTodas' in d) { UI.verTodas = !UI.verTodas; render(); }
   else if (d.pagar) modalPago(d.pagar);
+  else if (d.mesPago) { UI.mesPago = Number(d.mesPago); render(); }
 });
 
 // Formularios: también un único "escuchador" para todos.
@@ -783,12 +872,17 @@ document.addEventListener('submit', async e => {
     return UI.modoAcceso === 'entrar' ? entrar(email, pass) : crearCuenta(email, pass);
   }
   if (f.id === 'fClase') return proponerClase(f);
+  if (f.id === 'fPagar') {
+    if (!f.plan.value) return toast('Elige una suscripción.', true);
+    const o = mesesPagables()[UI.mesPago];
+    return registrarPago(U.dniCliente, o.m, o.y, document.getElementById('pgMet').value, Number(f.plan.value));
+  }
   if (f.id === 'fFicha') {
     const ok = await guardar(clienteSupabase.from('cliente').insert({
       dni_cliente: v('fDni').toUpperCase(), nombre: v('fNom'), apellidos: v('fApe'), fecha_nacimiento: v('fFn'),
       telefono: v('fTel'), email: U.sesion.user.email, usuario_id: U.sesion.user.id,
     }), null, 'cliente');
-    if (ok) { await actualizarSesion(U.sesion); toast('Ficha guardada. Paga la mensualidad en recepción y ya podrás reservar.'); }
+    if (ok) { await actualizarSesion(U.sesion); toast('Ficha guardada. Paga tu suscripción en la pestaña Pagos y ya podrás reservar.'); }
     return;
   }
   if (f.id === 'fAct') {
