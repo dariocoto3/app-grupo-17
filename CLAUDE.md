@@ -151,6 +151,10 @@ Pantallas de la web (todo en `index.html`):
   cambiar el propio usuario, así que **nunca** se usa para permisos (para eso
   está `app_metadata`). La ficha del cliente (nombre, apellidos, teléfono,
   fecha de nacimiento) se edita en su tabla, con su política RLS.
+- Estética: limpia, al estilo de macOS (letra del sistema, grises suaves,
+  tarjetas redondeadas con sombra ligera, colores del sistema de Apple; azul
+  por defecto). La paleta está en las variables de `:root` y los retoques en
+  el bloque «ESTILO MAC» al final del CSS.
 - Idea de diseño: cada pantalla debe caber sin deslizar; si no cabe, mejor
   otra pestaña o una ventana que una página larga.
 
