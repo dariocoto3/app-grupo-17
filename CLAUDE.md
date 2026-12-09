@@ -50,7 +50,8 @@ JavaScript de la web:
 ```
 
 Migraciones aplicadas en el proyecto: `001_tablas`, `002_seguridad`,
-`003_funciones_privadas`, `004_administrador`.
+`003_funciones_privadas`, `004_administrador`,
+`005_politicas_admin_formato`.
 
 ## Modelo de datos (resumen)
 
