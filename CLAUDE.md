@@ -134,7 +134,8 @@ Pantallas de la web (todo en `index.html`):
   equipo están en las constantes `INFO_CENTRO` y `EQUIPO`.
 - Cliente: **Mi horario** (semana con sus clases, cupo del mes y próxima
   clase con botón para añadirla a Google Calendar), **Reservar**
-  (calendario del mes; al pulsar una clase se abre su ficha), **Pagos** y
+  (calendario del mes: cada día muestra cuántas clases hay; al pulsar el día
+  se eligen sus clases y se abre la ficha para reservar), **Pagos** y
   **Ajustes**.
 - Entrenador: **Mis clases** (semana con las clases que imparte, plazas
   ocupadas y próxima clase; al pulsar una se ven los apuntados y se puede
