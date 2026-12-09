@@ -53,7 +53,8 @@ JavaScript de la web:
 
 Migraciones aplicadas en el proyecto: `001_tablas`, `002_seguridad`,
 `003_funciones_privadas`, `004_administrador`,
-`005_politicas_admin_formato`, `006_reglas_del_centro`, `007_suscripciones`.
+`005_politicas_admin_formato`, `006_reglas_del_centro`, `007_suscripciones`,
+`008_recepcion_altas_y_bajas`.
 
 ## Modelo de datos (resumen)
 
@@ -105,14 +106,23 @@ Funciones que la web llama con `rpc` (están en `public` a propósito):
 
 - `plazas_ocupadas(p_desde, p_hasta)`: plazas ocupadas por clase, sin decir
   quién las ocupa.
-- `enlazar_mi_ficha_de_entrenador()`: enlaza la ficha que dio de alta
-  recepción con la cuenta del entrenador (mismo email, ya confirmado).
+- `enlazar_mi_ficha_de_entrenador()` y `enlazar_mi_ficha_de_cliente()`:
+  enlazan la ficha que dio de alta recepción con la cuenta de esa persona
+  (mismo email, ya confirmado).
 
 Administrador: un usuario cuya cuenta lleva `"rol": "admin"` en
-`app_metadata` (solo se pone desde el panel de Supabase). Puede dar de alta
-entrenadores, registrar pagos, crear actividades y ver todos los clientes,
-pagos y reservas (migraciones `004_administrador` y `006_reglas_del_centro`).
-En la web es la pestaña **Recepción**.
+`app_metadata` (solo se pone desde el panel de Supabase). Puede ver todos los
+clientes, pagos y reservas, registrar pagos, crear actividades, dar de alta y
+modificar clientes y entrenadores, y darlos de baja (migraciones
+`004_administrador`, `006_reglas_del_centro` y `008_recepcion_altas_y_bajas`).
+En la web son las pestañas de recepción.
+
+Bajas (migración 008): no se borra a nadie, se pone `fecha_baja` en
+`cliente` o `entrenador` (vacía = activo). Solo recepción la cambia. Al dar de
+baja se cancelan las reservas futuras del cliente o las clases futuras del
+entrenador. Quien está de baja no puede reservar, pagar ni programar clases.
+Un cliente dado de alta por recepción enlaza su ficha al crear su cuenta con
+el mismo email (`enlazar_mi_ficha_de_cliente()`).
 
 Pantallas de la web (todo en `index.html`):
 
@@ -123,6 +133,9 @@ Pantallas de la web (todo en `index.html`):
   clase con botón para añadirla a Google Calendar o al iPhone), **Reservar**
   (calendario del mes; al pulsar una clase se abre su ficha), **Pagos** y
   **Ajustes**.
+- Recepción: **Resumen** (estadísticas del mes), **Clientes** (tabla con
+  buscador; alta, baja, pago y edición), **Entrenadores** (fichas; alta, baja
+  y edición) y **Actividades**. Sus Ajustes solo tienen Apariencia.
 - **Ajustes** (para todos): tema claro u oscuro, color, tamaño del texto,
   pantalla al entrar, recordatorios y foto de perfil. Son **de cada cuenta**:
   se guardan en Supabase Auth, en el `user_metadata` del usuario (con

@@ -296,6 +296,45 @@ a.btn.primary{color:var(--on-accent)}
 .perfil-btn:hover{background:var(--soft)}
 @media (max-width:600px){.perfil-btn .nombre{display:none}}
 
+/* ===== Recepción ===== */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis .tile .v{font-size:34px}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:860px){.tres{grid-template-columns:1fr}}
+.barras{display:grid;gap:10px}
+.barra-h{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px}
+.barra-h .et{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.barra-h .pista{height:22px;display:flex;align-items:center}
+.barra-h .marca{height:10px;min-width:2px;background:var(--accent);border-radius:0 4px 4px 0}
+.barra-h .val{font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.barra-h .val small{color:var(--muted)}
+.hoy-lista{display:grid;gap:0}
+.hoy-lista .fila{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.hoy-lista .fila:first-child{border-top:0}
+.barra-herr{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.barra-herr .buscar{flex:1;min-width:180px;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 10px}
+.barra-herr .seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.tabla-cli td{vertical-align:middle}
+.tabla-cli td .small{display:block}
+.tabla-cli .acc{display:flex;gap:4px;justify-content:flex-end}
+tr.de-baja td{color:var(--muted)}
+.paginas{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:13px;color:var(--muted)}
+.fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.ficha-ent{display:grid;gap:8px;align-content:start}
+.ficha-ent .cab{display:flex;gap:12px;align-items:center}
+.ficha-ent .cab h3{font-size:20px}
+.ficha-ent dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:13px}
+.ficha-ent dt{color:var(--muted);font-weight:700}
+.ficha-ent dd{margin:0;overflow-wrap:anywhere}
+.ficha-ent.baja{opacity:.65}
+.cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;background:var(--soft);border-radius:8px;padding:6px}
+.cifras b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.cifras span{font-size:11px;color:var(--muted)}
+.acts-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.act-card{border:1px solid var(--line);border-left:5px solid var(--entity);border-radius:8px;padding:10px 12px;display:grid;gap:4px;align-content:start}
+.act-card .fila{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+
 /* Móvil: cabecera compacta (nombre y foto arriba, pestañas debajo a todo el ancho). */
 @media (max-width:600px){
   .brand small{display:none} h1{font-size:18px} .brand{gap:8px} .logo{width:30px;height:30px;font-size:16px} .who{gap:6px}
@@ -441,7 +480,7 @@ const reservaCerrada = cl => inicioDe(cl) - now() < ANTELACION_H * 3600e3;
    --------------------------------------------------------------------- */
 let D = { actividades: [], suscripciones: [], entrenadores: [], clientes: [], clases: [], reservas: [], pagos: [], ocupadas: {} };
 let U = { sesion: null, dniCliente: null, dniEntrenador: null, esAdmin: false };
-const UI = { vista: null, mesPago: 0, semana: 0, abierta: null, verTodas: false, modoAcceso: 'entrar', cargando: true,
+const UI = { mesStats: 0, busca: '', filtroCli: 'todos', pagCli: 0, filtroEnt: 'activos', pagEnt: 0, vista: null, mesPago: 0, semana: 0, abierta: null, verTodas: false, modoAcceso: 'entrar', cargando: true,
   semanaH: 0,          // Mi horario: 0 = esta semana, -1 = la anterior, 1 = la siguiente…
   mesRes: 0,           // Reservar: 0 = este mes, 1 = el siguiente…
   filtro: null,        // Reservar: actividad elegida (null = todas)
@@ -570,7 +609,12 @@ async function actualizarSesion(sesion) {
     U.dniCliente = c.data?.dni_cliente ?? null;
     U.dniEntrenador = e.data?.dni_entrenador ?? null;
     U.esAdmin = sesion.user.app_metadata?.rol === 'admin';
-    // Si recepción le dio de alta como entrenador con este email, se enlaza ahora.
+    // Si recepción le dio de alta (como cliente o entrenador) con este email,
+    // su ficha se enlaza ahora con su cuenta (migraciones 006 y 008).
+    if (!U.dniCliente) {
+      const { data } = await clienteSupabase.rpc('enlazar_mi_ficha_de_cliente');
+      if (data) { U.dniCliente = data; toast('Tu ficha de cliente ya está enlazada con tu cuenta.'); }
+    }
     if (!U.dniEntrenador) {
       const { data } = await clienteSupabase.rpc('enlazar_mi_ficha_de_entrenador');
       if (data) { U.dniEntrenador = data; toast('Tu ficha de entrenador ya está enlazada con tu cuenta.'); }
@@ -592,7 +636,8 @@ function vistasDisponibles() {
   const v = [];
   if (U.dniCliente) v.push({ id: 'cliente', txt: 'Mi horario' }, { id: 'reservar', txt: 'Reservar' }, { id: 'pagos', txt: 'Pagos' });
   if (U.dniEntrenador) v.push({ id: 'entrenador', txt: 'Entrenador' });
-  if (U.esAdmin) v.push({ id: 'recepcion', txt: 'Recepción' });
+  if (U.esAdmin) v.push({ id: 'recepcion', txt: 'Resumen' }, { id: 'rclientes', txt: 'Clientes' },
+    { id: 'rentrenadores', txt: 'Entrenadores' }, { id: 'ractividades', txt: 'Actividades' });
   if (!v.length) v.push({ id: 'ficha', txt: 'Mi ficha' });
   v.push({ id: 'ajustes', txt: 'Ajustes' });   // para todos
   return v;
@@ -663,6 +708,7 @@ function cancelarReserva(cod) {
 }
 // Devuelve el motivo por el que no se puede reservar, o null si se puede.
 function motivoNoReservar(dni, cl) {
+  if (cliDe(dni)?.fecha_baja) return 'Tu cuenta está de baja: no puedes reservar. Habla con recepción para volver.';
   if (cl.estado !== 'programada') return 'Esta clase está cancelada.';
   if (inicioDe(cl) <= now()) return 'La clase ya ha empezado.';
   if (reservaCerrada(cl)) return `Las reservas se cierran ${ANTELACION_H} horas antes. Esta clase empieza a las ${cl.hora_inicio}.`;
@@ -1022,6 +1068,10 @@ const textoFalta = cl => {                    // "en 3 h 20 min", "mañana", "en
   return dias === 1 ? 'mañana' : `en ${dias} días`;
 };
 
+// Aviso arriba si la cuenta del cliente está de baja (migración 008).
+const avisoBaja = () => { const b = cliDe(U.dniCliente)?.fecha_baja;
+  return b ? `<p class="estado mal">Tu cuenta está <b>de baja</b> desde el ${fmtCorta(b)}: puedes ver tu historial, pero no reservar ni pagar. Para volver, habla con recepción.</p>` : ''; };
+
 // 1 · MI HORARIO: mis clases de la semana, el cupo del mes y la próxima clase.
 // Alto del horario: píxeles por minuto (menos en el móvil, para que quepa sin deslizar).
 const pxMin = () => matchMedia('(max-width:600px)').matches ? 0.42 : 0.55;
@@ -1049,7 +1099,7 @@ function vistaCliente() {
             title="${esc(actDe(cl.codigo_actividad).nombre)} · ${cl.hora_inicio}–${cl.hora_fin}"><b>${esc(actDe(cl.codigo_actividad).nombre)}</b><span>${cl.hora_inicio}–${cl.hora_fin}${est === 'cancel' ? ' · cancelada' : ''}</span></button>`; }).join('')}</div>`).join('');
   };
 
-  return `
+  return `${avisoBaja()}
   <section class="resumen">
     <div class="tile">
       <span class="k">Clases reservadas en ${MESES[m - 1]}</span>
@@ -1217,7 +1267,7 @@ function vistaPagos() {
       <span class="small muted">${i === 0 ? 'Este mes' : 'Mes siguiente'}</span></button>`;
   };
   const s = yaPagado && suscDe(yaPagado.codigo_suscripcion);
-  return `
+  return `${avisoBaja()}
   <section class="pagos-layout">
     <div style="display:grid;gap:20px">
       <div class="panel"><div class="panel-head"><h2>Tus mensualidades</h2>
@@ -1234,6 +1284,7 @@ function vistaPagos() {
           <p class="small muted">Pagado el ${fmtCorta(yaPagado.fecha_pago)} con ${esc(yaPagado.metodo_pago)} · ${yaPagado.importe} €. Solo hay un pago por mes: si quieres otra suscripción, elígela al pagar el mes siguiente.</p>
           <div class="acciones"><button class="btn" data-recibo="${yaPagado.codigo_pago}">Ver recibo</button>
             ${opciones.some(o => !pagoMes(dni, o.y, o.m)) ? `<button class="btn primary" data-mes-pago="${opciones.findIndex(o => !pagoMes(dni, o.y, o.m))}">Pagar ${MESES[opciones.find(o => !pagoMes(dni, o.y, o.m)).m - 1]}</button>` : ''}</div></div>`
+      : cliDe(dni)?.fecha_baja ? '<p class="estado mal">Tu cuenta está de baja: no puedes pagar.</p>'
       : `<form class="f" id="fPagar">
         <p class="muted">Elige la suscripción de <b>${MESES[sel.m - 1]}</b>: decide cuántas clases puedes reservar ese mes.</p>
         <div class="planes" role="radiogroup" aria-label="Suscripción">${D.suscripciones.map(x => tarjetaPlan(x, { marcada: x.codigo_suscripcion === propuesta })).join('')}</div>
@@ -1251,6 +1302,9 @@ const insignia = fecha => { const d = parseISO(fecha); return `<div class="date-
 // 4 · AJUSTES: perfil, apariencia, notificaciones y cuenta.
 const SECCIONES_AJ = [['perfil', '👤', 'Perfil'], ['apariencia', '🎨', 'Apariencia'], ['notificaciones', '🔔', 'Notificaciones'], ['cuenta', '🔒', 'Cuenta y seguridad']];
 function vistaAjustes() {
+  // Recepción (sin ficha de cliente ni de entrenador) solo tiene Apariencia.
+  const secciones = U.dniCliente || U.dniEntrenador ? SECCIONES_AJ : SECCIONES_AJ.filter(x => x[0] === 'apariencia');
+  if (!secciones.some(x => x[0] === UI.ajustes)) UI.ajustes = secciones[0][0];
   const a = leerAjustes(), sec = UI.ajustes;
   const elegir = (clave, opciones) => `<div class="seg" role="group">${opciones.map(([v, t]) =>
     `<button type="button" data-ajuste="${clave}" data-valor="${v}" aria-pressed="${a[clave] === v}" style="${a[clave] === v ? 'background:var(--accent);color:var(--on-accent)' : ''}">${t}</button>`).join('')}</div>`;
@@ -1298,8 +1352,8 @@ function vistaAjustes() {
     opcion('Cerrar sesión', 'Recomendado si usas un ordenador compartido.', `<button class="btn sm danger" data-salir>Cerrar sesión</button>`) +
     `<p class="hint" style="margin-top:8px">¿Quieres darte de baja? Pídelo en recepción.</p>`;
   return `
-  <section class="ajustes">
-    <nav class="menu-aj" aria-label="Ajustes">${SECCIONES_AJ.map(([id, ico, t]) => `<button data-ajustes="${id}" aria-pressed="${sec === id}"><span class="ico" aria-hidden="true">${ico}</span>${t}</button>`).join('')}</nav>
+  <section class="${secciones.length > 1 ? 'ajustes' : ''}">
+    ${secciones.length < 2 ? '' : `<nav class="menu-aj" aria-label="Ajustes">${secciones.map(([id, ico, t]) => `<button data-ajustes="${id}" aria-pressed="${sec === id}"><span class="ico" aria-hidden="true">${ico}</span>${t}</button>`).join('')}</nav>`}
     <div class="panel"><div class="panel-head"><h2>${SECCIONES_AJ.find(x => x[0] === sec)[2]}</h2></div>${cuerpo}</div>
   </section>`;
 }
@@ -1368,38 +1422,213 @@ function formActividad() {
   </form>`;
 }
 
-// Recepción (administrador).
+// ===== RECEPCIÓN (administrador): Resumen, Clientes, Entrenadores, Actividades =====
+const activo = x => !x.fecha_baja;
+const enMes = (fecha, y, m) => !!fecha && fecha.startsWith(`${y}-${pad(m)}`);
+const euros = n => n.toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' €';
+// Barras horizontales de una sola serie: un color, el valor escrito al lado.
+function barras(filas, vacio) {
+  const max = Math.max(1, ...filas.map(f => f.valor));
+  return filas.length && filas.some(f => f.valor) ? `<div class="barras">${filas.map(f => `
+    <div class="barra-h" title="${esc(f.etiqueta)}: ${esc(f.texto)}"><span class="et">${esc(f.etiqueta)}</span>
+      <span class="pista"><span class="marca" style="width:${f.valor / max * 100}%"></span></span><span class="val">${f.texto}</span></div>`).join('')}</div>`
+    : `<p class="muted small">${vacio}</p>`;
+}
+const pastilla = (texto, clase) => `<span class="pill ${clase || ''}">${texto}</span>`;
+
+// 1 · RESUMEN: estadísticas del mes.
 function vistaRecepcion() {
-  const T = now(), y = T.getFullYear(), m = T.getMonth() + 1;
-  const pendientes = D.clientes.filter(c => !pagoMes(c.dni_cliente, y, m)).length;
+  const T = now(), base = new Date(T.getFullYear(), T.getMonth() + UI.mesStats, 1), y = base.getFullYear(), m = base.getMonth() + 1;
+  const ant = new Date(y, m - 2, 1), ya = ant.getFullYear(), ma = ant.getMonth() + 1;
+  const activos = D.clientes.filter(activo);
+  const altas = D.clientes.filter(c => enMes(c.fecha_alta, y, m)).length, bajas = D.clientes.filter(c => enMes(c.fecha_baja, y, m)).length;
+  const pagosMes = D.pagos.filter(p => p.anio === y && p.mes === m), ingresos = pagosMes.reduce((t, p) => t + p.importe, 0);
+  const ingresosAnt = D.pagos.filter(p => p.anio === ya && p.mes === ma).reduce((t, p) => t + p.importe, 0);
+  const pendientes = activos.filter(c => !pagoMes(c.dni_cliente, y, m)).length;
+  const clases = D.clases.filter(c => enMes(c.fecha, y, m)), programadas = clases.filter(c => c.estado === 'programada');
+  const reservas = D.reservas.filter(r => r.estado === 'confirmada' && programadas.some(c => c.codigo_clase === r.codigo_clase));
+  const ocupacion = programadas.length ? Math.round(reservas.length / (programadas.length * AFORO) * 100) : 0;
+  const pasadas = reservas.filter(r => inicioDe(claseDe(r.codigo_clase)) <= T && r.asistencia !== null && r.asistencia !== undefined);
+  const asistencia = pasadas.length ? Math.round(pasadas.filter(r => r.asistencia).length / pasadas.length * 100) : null;
+  const variacion = ingresosAnt ? Math.round((ingresos - ingresosAnt) / ingresosAnt * 100) : null;
+
+  const porSusc = D.suscripciones.map(s => { const ps = pagosMes.filter(p => p.codigo_suscripcion === s.codigo_suscripcion);
+    return { etiqueta: nombreSusc(s), valor: ps.length, texto: `${ps.length} <small>· ${euros(ps.reduce((t, p) => t + p.importe, 0))}</small>` }; });
+  const porAct = D.actividades.map(a => { const n = reservas.filter(r => claseDe(r.codigo_clase).codigo_actividad === a.codigo_actividad).length;
+    return { etiqueta: a.nombre, valor: n, texto: `${n} <small>reservas</small>` }; }).sort((a, b) => b.valor - a.valor).slice(0, 5);
+  const hoy = D.clases.filter(c => c.fecha === iso(T)).sort((a, b) => toMin(a.hora_inicio) - toMin(b.hora_inicio));
+  const porEnt = D.entrenadores.filter(activo).map(e => { const n = programadas.filter(c => c.dni_entrenador === e.dni_entrenador).length;
+    return { etiqueta: e.nombre, valor: n, texto: `${n} <small>clases</small>` }; }).sort((a, b) => b.valor - a.valor).slice(0, 5);
+
   return `
-  <section class="tiles">
-    <div class="tile"><span class="k">Clientes</span><span class="v num">${D.clientes.length}</span><span class="small muted">${pendientes} con la mensualidad de ${MESES[m - 1]} pendiente</span></div>
-    <div class="tile"><span class="k">Ingresos de ${MESES[m - 1]}</span><span class="v num">${D.pagos.filter(p => p.anio === y && p.mes === m).reduce((s, p) => s + p.importe, 0)} €</span><span class="small muted">${D.pagos.filter(p => p.anio === y && p.mes === m).length} pagos</span></div>
-    <div class="tile"><span class="k">Clases programadas este mes</span><span class="v num">${D.clases.filter(c => c.estado === 'programada' && parseISO(c.fecha).getMonth() + 1 === m && parseISO(c.fecha).getFullYear() === y).length}</span><span class="small muted">${D.entrenadores.length} entrenadores</span></div>
+  <div class="panel-head fila" style="margin:0">
+    <h2>Resumen · ${mayus(MESES[m - 1])} ${y}</h2>
+    <div class="weeknav"><button class="btn sm" data-mes-stats="-1" aria-label="Mes anterior" ${UI.mesStats <= -11 ? 'disabled' : ''}>←</button>
+      <button class="btn sm" data-mes-stats="0" ${UI.mesStats === 0 ? 'disabled' : ''}>Este mes</button>
+      <button class="btn sm" data-mes-stats="1" aria-label="Mes siguiente" ${UI.mesStats >= 1 ? 'disabled' : ''}>→</button></div>
+  </div>
+  <section class="kpis">
+    <div class="tile"><span class="k">Clientes activos</span><span class="v num">${activos.length}</span>
+      <span class="small muted">+${altas} altas · ${bajas} bajas este mes · ${D.clientes.length - activos.length} de baja en total</span></div>
+    <div class="tile"><span class="k">Ingresos de ${MESES[m - 1]}</span><span class="v num">${euros(ingresos)}</span>
+      <span class="small muted">${pagosMes.length} pagos${variacion === null ? '' : ` · ${variacion >= 0 ? '▲' : '▼'} ${Math.abs(variacion)} % frente a ${MESES[ma - 1]}`}</span></div>
+    <div class="tile"><span class="k">Mensualidades pendientes</span><span class="v num">${pendientes}</span>
+      <span class="small">${pendientes ? `<button class="btn sm" data-ver-pendientes>Ver quiénes</button>` : '<span class="muted">Todos los activos han pagado.</span>'}</span></div>
+    <div class="tile"><span class="k">Clases programadas</span><span class="v num">${programadas.length}</span>
+      <span class="small muted">${clases.length - programadas.length} canceladas · ocupación ${ocupacion} %${asistencia === null ? '' : ` · asistencia ${asistencia} %`}</span></div>
   </section>
-  <section class="panel"><div class="panel-head"><h2>Clientes · ${MESES[m - 1]} ${y}</h2><span class="muted small">Los clientes se dan de alta ellos mismos al crear su cuenta</span></div>
-    <div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>DNI</th><th>Mensualidad</th><th>Suscripción</th><th>Clases del mes</th><th>Alta</th><th></th></tr></thead><tbody>
-    ${D.clientes.map(c => { const p = pagoMes(c.dni_cliente, y, m), u = clasesMes(c.dni_cliente, y, m), s = suscMes(c.dni_cliente, y, m);
-      return `<tr><td>${esc(c.nombre)} ${esc(c.apellidos)}</td><td>${esc(c.dni_cliente)}</td>
-        <td>${p ? '<span class="pill ok">Pagada</span>' : '<span class="pill warn">Pendiente</span>'}</td>
-        <td>${s ? esc(nombreSusc(s)) : '—'}</td>
-        <td class="num">${s ? `${u} / ${s.max_clases_mes}` : u}</td><td>${fmtCorta(c.fecha_alta)}</td>
-        <td><button class="btn sm ${p ? '' : 'primary'}" data-pagar="${esc(c.dni_cliente)}">Registrar pago</button></td></tr>`; }).join('')}
-    </tbody></table></div>
-  </section>
-  <section class="grid2">
-    <div class="panel"><div class="panel-head"><h2>Nuevo entrenador</h2></div>
-      <form class="f" id="fEnt">
-        <div class="fr2"><div class="fr"><label for="eDni">DNI</label><input id="eDni" required pattern="[0-9]{8}[A-Za-z]" placeholder="12345678Z"></div><div class="fr"><label for="eNom">Nombre</label><input id="eNom" required></div></div>
-        <div class="fr"><label for="eApe">Apellidos</label><input id="eApe" required></div>
-        <div class="fr2"><div class="fr"><label for="eTel">Teléfono</label><input id="eTel" type="tel"></div><div class="fr"><label for="eEm">Email</label><input type="email" id="eEm" required></div></div>
-        <div class="fr"><label for="eEsp">Especialidad</label><input id="eEsp"></div>
-        <button class="btn primary">Añadir entrenador</button>
-        <p class="hint">El entrenador crea después su cuenta con este mismo email. Cuando lo confirme, su ficha se enlaza sola.</p>
-      </form>
+  <section class="tres">
+    <div class="panel"><div class="panel-head"><h3>Suscripciones pagadas</h3><span class="small muted">${pagosMes.length} pagos</span></div>
+      ${barras(porSusc, 'Aún no hay pagos este mes.')}</div>
+    <div class="panel"><div class="panel-head"><h3>Actividades más reservadas</h3><span class="small muted">${reservas.length} reservas</span></div>
+      ${barras(porAct, 'Aún no hay reservas este mes.')}</div>
+    ${UI.mesStats === 0 ? `<div class="panel"><div class="panel-head"><h3>Hoy en el centro</h3><span class="small muted">${hoy.length} clases</span></div>
+      ${hoy.length ? `<div class="hoy-lista">${hoy.slice(0, 6).map(c => `<div class="fila"><span class="num"><b>${c.hora_inicio}</b></span>
+        <span>${esc(actDe(c.codigo_actividad).nombre)} <span class="small muted">· ${esc(entDe(c.dni_entrenador).nombre)}</span></span>
+        ${c.estado === 'programada' ? pastilla(`${ocupadas(c.codigo_clase)}/${AFORO}`, ocupadas(c.codigo_clase) >= AFORO ? 'full' : '') : pastilla('Cancelada', 'bad')}</div>`).join('')}</div>`
+        : '<p class="muted small">Hoy no hay clases.</p>'}</div>`
+    : `<div class="panel"><div class="panel-head"><h3>Clases por entrenador</h3></div>${barras(porEnt, 'No hay clases este mes.')}</div>`}
+  </section>`;
+}
+
+// 2 · CLIENTES: tabla con buscador, filtros y páginas; alta, baja, pago y edición.
+const POR_PAGINA = 8;
+function vistaRClientes() {
+  const T = now(), y = T.getFullYear(), m = T.getMonth() + 1, q = UI.busca.trim().toLowerCase();
+  const filtros = [['todos', 'Todos'], ['activos', 'Activos'], ['pendientes', `Sin pagar ${MESES[m - 1]}`], ['baja', 'De baja']];
+  const lista = D.clientes.filter(c => {
+    if (q && !`${c.nombre} ${c.apellidos} ${c.dni_cliente} ${c.email} ${c.telefono || ''}`.toLowerCase().includes(q)) return false;
+    if (UI.filtroCli === 'activos') return activo(c);
+    if (UI.filtroCli === 'baja') return !activo(c);
+    if (UI.filtroCli === 'pendientes') return activo(c) && !pagoMes(c.dni_cliente, y, m);
+    return true;
+  }).sort((a, b) => (a.apellidos + a.nombre).localeCompare(b.apellidos + b.nombre));
+  const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+  UI.pagCli = Math.min(UI.pagCli, paginas - 1);
+  const pagina = lista.slice(UI.pagCli * POR_PAGINA, (UI.pagCli + 1) * POR_PAGINA);
+  return `
+  <section class="panel">
+    <div class="panel-head"><h2>Clientes</h2><button class="btn primary" data-nuevo-cliente>＋ Nuevo cliente</button></div>
+    <div class="barra-herr">
+      <input class="buscar" id="rBusca" type="search" placeholder="Buscar por nombre, DNI, email o teléfono" value="${esc(UI.busca)}" aria-label="Buscar cliente">
+      <div class="seg" role="group" aria-label="Filtro">${filtros.map(([id, t]) => `<button type="button" data-filtro-cli="${id}" aria-pressed="${UI.filtroCli === id}">${t}</button>`).join('')}</div>
     </div>
-    <div class="panel"><div class="panel-head"><h2>Nueva actividad</h2></div>${formActividad()}</div>
+    <div class="tbl-wrap"><table class="tabla-cli"><thead><tr><th>Cliente</th><th>DNI</th><th>Teléfono</th><th>${mayus(MESES[m - 1])}</th><th>Clases</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${pagina.map(c => { const p = pagoMes(c.dni_cliente, y, m), s = suscMes(c.dni_cliente, y, m), u = clasesMes(c.dni_cliente, y, m), act = activo(c);
+      return `<tr class="${act ? '' : 'de-baja'}">
+        <td><b>${esc(c.nombre)} ${esc(c.apellidos)}</b><span class="small muted">${esc(c.email)}</span></td>
+        <td>${esc(c.dni_cliente)}</td><td>${esc(c.telefono || '—')}</td>
+        <td>${p ? pastilla('✓ ' + esc(nombreSusc(s)), 'ok') : act ? pastilla('Pendiente', 'warn') : '—'}</td>
+        <td class="num">${s ? `${u} / ${s.max_clases_mes}` : u}</td>
+        <td>${act ? pastilla('Activo', 'ok') : pastilla('Baja ' + fmtCorta(c.fecha_baja), 'bad')}</td>
+        <td><div class="acc">
+          ${act && !p ? `<button class="btn sm primary" data-pagar="${esc(c.dni_cliente)}">Pago</button>` : ''}
+          <button class="btn sm" data-editar-cliente="${esc(c.dni_cliente)}">Editar</button>
+          ${act ? `<button class="btn sm danger" data-baja-cliente="${esc(c.dni_cliente)}">Baja</button>`
+                : `<button class="btn sm" data-alta-cliente="${esc(c.dni_cliente)}">Reactivar</button>`}</div></td></tr>`; }).join('')
+      || `<tr><td colspan="7" class="muted">Ningún cliente coincide con la búsqueda.</td></tr>`}
+    </tbody></table></div>
+    <div class="paginas"><span>${lista.length} clientes · página ${UI.pagCli + 1} de ${paginas}</span>
+      <button class="btn sm" data-pag-cli="-1" ${UI.pagCli <= 0 ? 'disabled' : ''} aria-label="Página anterior">←</button>
+      <button class="btn sm" data-pag-cli="1" ${UI.pagCli >= paginas - 1 ? 'disabled' : ''} aria-label="Página siguiente">→</button></div>
+  </section>`;
+}
+
+// Formulario (ventana) para dar de alta o editar a un cliente o a un entrenador.
+function modalPersona(tipo, dni) {
+  const esCli = tipo === 'cliente', x = dni ? (esCli ? cliDe(dni) : entDe(dni)) : {};
+  const campo = (id, et, valor, extra = '') => `<div class="fr"><label for="${id}">${et}</label><input id="${id}" value="${esc(valor || '')}" ${extra}></div>`;
+  abrirModal(`<h3 class="det-t">${dni ? 'Editar' : 'Nuevo'} ${esCli ? 'cliente' : 'entrenador'}</h3>
+    <form class="f" id="fPersona" data-tipo="${tipo}" data-dni="${esc(dni || '')}">
+      <div class="fr2">${campo('psDni', 'DNI', x[esCli ? 'dni_cliente' : 'dni_entrenador'], dni ? 'disabled' : 'required pattern="[0-9]{8}[A-Za-z]" placeholder="12345678Z"')}
+        ${campo('psNom', 'Nombre', x.nombre, 'required')}</div>
+      ${campo('psApe', 'Apellidos', x.apellidos, 'required')}
+      <div class="fr2">${campo('psEm', 'Email', x.email, dni ? 'disabled' : 'type="email" required')}${campo('psTel', 'Teléfono', x.telefono, 'type="tel"')}</div>
+      ${esCli ? campo('psFn', 'Fecha de nacimiento', x.fecha_nacimiento, 'type="date"') : campo('psEsp', 'Especialidad', x.especialidad, 'placeholder="Yoga y pilates"')}
+      <p class="hint">${dni ? 'El DNI y el email no se cambian: el email enlaza la ficha con su cuenta.'
+        : `Después, la persona crea su cuenta en la app con <b>este mismo email</b>. Al confirmarlo, su ficha se enlaza sola.`}</p>
+      <div class="acciones fin"><button type="button" class="btn" data-cerrar>Volver</button><button class="btn primary">${dni ? 'Guardar cambios' : 'Dar de alta'}</button></div>
+    </form>`);
+}
+async function guardarPersona(f) {
+  const esCli = f.dataset.tipo === 'cliente', tabla = esCli ? 'cliente' : 'entrenador', clave = esCli ? 'dni_cliente' : 'dni_entrenador';
+  const v = id => document.getElementById(id)?.value.trim() || null;
+  const datos = { nombre: v('psNom'), apellidos: v('psApe'), telefono: v('psTel'), ...(esCli ? { fecha_nacimiento: v('psFn') } : { especialidad: v('psEsp') }) };
+  const ok = f.dataset.dni
+    ? await guardar(clienteSupabase.from(tabla).update(datos).eq(clave, f.dataset.dni), 'Datos guardados.', tabla)
+    : await guardar(clienteSupabase.from(tabla).insert({ ...datos, [clave]: v('psDni').toUpperCase(), email: v('psEm') }), `Alta registrada: ${datos.nombre}.`, tabla);
+  if (ok) cerrarModal();
+}
+// Baja y reactivación (fecha_baja, migración 008).
+function darDeBaja(tipo, dni) {
+  const esCli = tipo === 'cliente', x = esCli ? cliDe(dni) : entDe(dni), T = now();
+  const pendientes = esCli
+    ? D.reservas.filter(r => r.dni_cliente === dni && r.estado === 'confirmada' && claseDe(r.codigo_clase)?.estado === 'programada' && inicioDe(claseDe(r.codigo_clase)) > T).length
+    : D.clases.filter(c => c.dni_entrenador === dni && c.estado === 'programada' && inicioDe(c) > T).length;
+  confirmar(`¿Dar de baja a ${x.nombre} ${x.apellidos}? ` + (esCli
+      ? `Se cancelarán sus ${pendientes} reservas pendientes y no podrá reservar ni pagar hasta que le des de alta otra vez. Sus pagos y su historial se conservan.`
+      : `Se cancelarán sus ${pendientes} clases próximas (sus alumnos lo verán en la app) y no podrá programar más. Su historial se conserva.`),
+    () => guardar(clienteSupabase.from(esCli ? 'cliente' : 'entrenador').update({ fecha_baja: iso(T) }).eq(esCli ? 'dni_cliente' : 'dni_entrenador', dni),
+      `Baja registrada: ${x.nombre}.`, tipo));
+  document.getElementById('mSi').textContent = 'Sí, dar de baja';
+}
+function reactivar(tipo, dni) {
+  const esCli = tipo === 'cliente', x = esCli ? cliDe(dni) : entDe(dni);
+  return guardar(clienteSupabase.from(esCli ? 'cliente' : 'entrenador').update({ fecha_baja: null }).eq(esCli ? 'dni_cliente' : 'dni_entrenador', dni),
+    `${x.nombre} vuelve a estar de alta.`, tipo);
+}
+
+// 3 · ENTRENADORES: fichas (perfiles) con alta, baja y edición.
+const POR_PAGINA_ENT = 6;
+function vistaREntrenadores() {
+  const T = now(), y = T.getFullYear(), m = T.getMonth() + 1;
+  const filtros = [['activos', 'Activos'], ['baja', 'De baja'], ['todos', 'Todos']];
+  const lista = D.entrenadores.filter(e => UI.filtroEnt === 'todos' || (UI.filtroEnt === 'activos') === activo(e));
+  const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA_ENT));
+  UI.pagEnt = Math.min(UI.pagEnt, paginas - 1);
+  const ficha = e => {
+    const suyas = D.clases.filter(c => c.dni_entrenador === e.dni_entrenador);
+    const mes = suyas.filter(c => c.estado === 'programada' && enMes(c.fecha, y, m)).length;
+    const proximas = suyas.filter(c => c.estado === 'programada' && inicioDe(c) > T).length;
+    // Asistencia: solo en reservas de clases que ya han pasado.
+    const pasadas = suyas.filter(c => c.estado === 'programada' && inicioDe(c) <= T);
+    const conAsist = D.reservas.filter(r => r.estado === 'confirmada' && pasadas.some(c => c.codigo_clase === r.codigo_clase) && r.asistencia !== null && r.asistencia !== undefined);
+    const asis = conAsist.length ? Math.round(conAsist.filter(r => r.asistencia).length / conAsist.length * 100) + ' %' : '—';
+    return `<article class="panel ficha-ent ${activo(e) ? '' : 'baja'}">
+      <div class="cab"><span class="avatar" style="width:52px;height:52px;font-size:22px">${esc(e.nombre[0] || '?')}${esc(e.apellidos[0] || '')}</span>
+        <div><h3>${esc(e.nombre)} ${esc(e.apellidos)}</h3>${e.especialidad ? `<span class="pill">${esc(e.especialidad)}</span>` : ''}</div></div>
+      <dl><dt>Email</dt><dd>${esc(e.email)}</dd><dt>Teléfono</dt><dd>${esc(e.telefono || '—')}</dd>
+        <dt>Cuenta</dt><dd>${e.usuario_id ? 'Enlazada ✓' : '<span class="muted">Aún no ha creado su cuenta</span>'}</dd>
+        <dt>Estado</dt><dd>${activo(e) ? pastilla('Activo', 'ok') : pastilla('Baja desde ' + fmtCorta(e.fecha_baja), 'bad')}</dd></dl>
+      <div class="cifras"><div><b class="num">${mes}</b><span>clases en ${MESES[m - 1]}</span></div><div><b class="num">${proximas}</b><span>próximas</span></div><div><b class="num">${asis}</b><span>asistencia</span></div></div>
+      <div class="acciones fin"><button class="btn sm" data-editar-ent="${esc(e.dni_entrenador)}">Editar</button>
+        ${activo(e) ? `<button class="btn sm danger" data-baja-ent="${esc(e.dni_entrenador)}">Dar de baja</button>` : `<button class="btn sm" data-alta-ent="${esc(e.dni_entrenador)}">Reactivar</button>`}</div>
+    </article>`;
+  };
+  return `
+  <div class="panel-head fila" style="margin:0"><h2>Entrenadores</h2>
+    <div class="acciones"><div class="barra-herr" style="margin:0"><div class="seg" role="group" aria-label="Filtro">${filtros.map(([id, t]) => `<button type="button" data-filtro-ent="${id}" aria-pressed="${UI.filtroEnt === id}">${t}</button>`).join('')}</div></div>
+      <button class="btn primary" data-nuevo-ent>＋ Nuevo entrenador</button></div></div>
+  <section class="fichas">${lista.slice(UI.pagEnt * POR_PAGINA_ENT, (UI.pagEnt + 1) * POR_PAGINA_ENT).map(ficha).join('') || '<p class="muted">No hay entrenadores en esta lista.</p>'}</section>
+  ${paginas > 1 ? `<div class="paginas"><span>Página ${UI.pagEnt + 1} de ${paginas}</span>
+    <button class="btn sm" data-pag-ent="-1" ${UI.pagEnt <= 0 ? 'disabled' : ''}>←</button><button class="btn sm" data-pag-ent="1" ${UI.pagEnt >= paginas - 1 ? 'disabled' : ''}>→</button></div>` : ''}`;
+}
+
+// 4 · ACTIVIDADES: las que hay y el formulario para crear una nueva.
+function vistaRActividades() {
+  const T = now(), y = T.getFullYear(), m = T.getMonth() + 1;
+  return `
+  <section class="pagos-layout" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+    <div class="panel"><div class="panel-head"><h2>Actividades</h2><span class="muted small">${D.actividades.length} en total</span></div>
+      <div class="acts-lista">${D.actividades.map(a => {
+        const cl = D.clases.filter(c => c.codigo_actividad === a.codigo_actividad && c.estado === 'programada' && enMes(c.fecha, y, m));
+        const res = D.reservas.filter(r => r.estado === 'confirmada' && cl.some(c => c.codigo_clase === r.codigo_clase)).length;
+        return `<div class="act-card"><div class="fila"><b>${esc(a.nombre)}</b><span class="pill">${esc(mayus(a.nivel))}</span></div>
+          <span class="small muted">${a.duracion} min${a.descripcion ? ' · ' + esc(a.descripcion) : ''}</span>
+          <span class="small">${cl.length} clases y ${res} reservas en ${MESES[m - 1]}</span></div>`; }).join('') || '<p class="muted">Aún no hay actividades.</p>'}</div></div>
+    <div class="panel"><div class="panel-head"><h2>Nueva actividad</h2></div>
+      <p class="hint">Los entrenadores también pueden crear actividades al programar sus clases. Aquí recepción puede añadir otras.</p>
+      ${formActividad()}</div>
   </section>`;
 }
 
@@ -1419,7 +1648,7 @@ function render() {
 
   const app = document.getElementById('app');
   if (UI.cargando) { app.innerHTML = '<section class="panel"><p class="muted">Cargando…</p></section>'; return; }
-  const vistasHTML = { cliente: vistaCliente, reservar: vistaReservar, pagos: vistaPagos, ajustes: vistaAjustes,
+  const vistasHTML = { rclientes: vistaRClientes, rentrenadores: vistaREntrenadores, ractividades: vistaRActividades, cliente: vistaCliente, reservar: vistaReservar, pagos: vistaPagos, ajustes: vistaAjustes,
     entrenador: vistaEntrenador, recepcion: vistaRecepcion, ficha: vistaFicha };
   app.innerHTML = U.sesion ? vistasHTML[UI.vista]() : vistaPublica();
 
@@ -1457,6 +1686,20 @@ document.addEventListener('click', e => {
     render(); window.scrollTo(0, 0);
   }
   else if (d.verClase) modalClase(Number(d.verClase));
+  else if (d.mesStats !== undefined) { UI.mesStats = d.mesStats === '0' ? 0 : Math.min(1, Math.max(-11, UI.mesStats + Number(d.mesStats))); render(); }
+  else if ('verPendientes' in d) { UI.vista = 'rclientes'; UI.filtroCli = 'pendientes'; UI.busca = ''; UI.pagCli = 0; render(); }
+  else if (d.filtroCli) { UI.filtroCli = d.filtroCli; UI.pagCli = 0; render(); }
+  else if (d.pagCli) { UI.pagCli = Math.max(0, UI.pagCli + Number(d.pagCli)); render(); }
+  else if (d.filtroEnt) { UI.filtroEnt = d.filtroEnt; UI.pagEnt = 0; render(); }
+  else if (d.pagEnt) { UI.pagEnt = Math.max(0, UI.pagEnt + Number(d.pagEnt)); render(); }
+  else if ('nuevoCliente' in d) modalPersona('cliente');
+  else if ('nuevoEnt' in d) modalPersona('entrenador');
+  else if (d.editarCliente) modalPersona('cliente', d.editarCliente);
+  else if (d.editarEnt) modalPersona('entrenador', d.editarEnt);
+  else if (d.bajaCliente) darDeBaja('cliente', d.bajaCliente);
+  else if (d.bajaEnt) darDeBaja('entrenador', d.bajaEnt);
+  else if (d.altaCliente) reactivar('cliente', d.altaCliente);
+  else if (d.altaEnt) reactivar('entrenador', d.altaEnt);
   else if (d.dia) modalDia(d.dia);
   else if (d.semanaH !== undefined) { UI.semanaH = d.semanaH === '0' ? 0 : UI.semanaH + Number(d.semanaH); render(); }
   else if (d.mesRes) { UI.mesRes = Math.min(2, Math.max(0, UI.mesRes + Number(d.mesRes))); render(); }
@@ -1491,6 +1734,13 @@ document.addEventListener('click', e => {
   else if (d.mesPago) { UI.mesPago = Number(d.mesPago); render(); }
 });
 
+// Buscador de clientes: filtra mientras se escribe sin perder el cursor.
+document.addEventListener('input', e => {
+  if (e.target.id !== 'rBusca') return;
+  UI.busca = e.target.value; UI.pagCli = 0; render();
+  const b = document.getElementById('rBusca'); b.focus(); b.setSelectionRange(b.value.length, b.value.length);
+});
+
 // Ajustes que se aplican al momento (sin botón de guardar).
 document.addEventListener('change', e => {
   if (e.target.id === 'ajFoto') cargarFoto(e.target.files[0]);
@@ -1504,6 +1754,7 @@ document.addEventListener('submit', async e => {
   const nulo = t => t === '' ? null : t;
   if (f.id === 'fPago') return;              // lo gestiona su propia ventana
   e.preventDefault();
+  if (f.id === 'fPersona') return guardarPersona(f);
   if (f.id === 'fAcceso') {
     const email = v('aEmail'), pass = document.getElementById('aPass').value;
     return UI.modoAcceso === 'entrar' ? entrar(email, pass) : crearCuenta(email, pass);
@@ -1538,13 +1789,6 @@ document.addEventListener('submit', async e => {
     return guardar(clienteSupabase.from('actividad').insert({
       nombre: v('aNom'), descripcion: nulo(v('aDes')), duracion: Number(v('aDur')), nivel: v('aNiv'),
     }), `Actividad «${v('aNom')}» creada. Ya se puede programar.`, 'actividad');
-  }
-  if (f.id === 'fEnt') {
-    const ok = await guardar(clienteSupabase.from('entrenador').insert({
-      dni_entrenador: v('eDni').toUpperCase(), nombre: v('eNom'), apellidos: v('eApe'),
-      telefono: nulo(v('eTel')), email: v('eEm'), especialidad: nulo(v('eEsp')),
-    }), `${v('eNom')} añadido al equipo.`, 'entrenador');
-    if (ok) f.reset();
   }
 });
 
