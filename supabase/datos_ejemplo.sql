@@ -12,7 +12,10 @@
 -- Se ejecuta una sola vez, en el SQL Editor del panel de Supabase. Si se
 -- ejecuta dos veces, fallará por datos repetidos (nombres, DNI y correos son
 -- únicos) y no se añadirá nada, porque va todo en una transacción.
--- Las fechas de las clases son de diciembre de 2026 y enero de 2027.
+-- Las fechas de las clases son de diciembre de 2026 y enero de 2027, todas
+-- de lunes a viernes y dentro del horario (lo exige la migración 006).
+-- Para poder reservar hace falta haber pagado ese mes: por eso Carlos y
+-- Elena tienen también pagado enero.
 -- =============================================================================
 
 begin;
@@ -51,7 +54,7 @@ from (values
   ('2026-12-10', '09:00', '10:00', 'programada', 'Yoga',     '00000001R'),
   ('2026-12-10', '18:00', '18:50', 'programada', 'Crossfit', '00000002W'),
   ('2026-12-11', '19:00', '19:45', 'programada', 'Spinning', '00000003A'),
-  ('2026-12-12', '10:00', '10:55', 'programada', 'Pilates',  '00000001R'),
+  ('2026-12-11', '10:00', '10:55', 'programada', 'Pilates',  '00000001R'),
   ('2026-12-14', '20:00', '21:00', 'programada', 'Boxeo',    '00000002W'),
   ('2026-12-15', '09:00', '10:00', 'programada', 'Yoga',     '00000001R'),
   ('2026-12-16', '19:00', '19:45', 'programada', 'Spinning', '00000003A'),
@@ -69,16 +72,18 @@ join public.actividad a on a.nombre = v.actividad;
 
 -- 5. PAGOS ---------------------------------------------------------------------
 insert into public.pago (fecha_pago, mes, anio, importe, metodo_pago, dni_cliente) values
-  ('2026-11-01', 11, 2026, 45.00, 'tarjeta',       '10000001G'),
-  ('2026-11-02', 11, 2026, 45.00, 'bizum',         '10000002M'),
-  ('2026-11-03', 11, 2026, 45.00, 'transferencia', '10000003Y'),
-  ('2026-11-05', 11, 2026, 45.00, 'efectivo',      '10000004F'),
-  ('2026-11-05', 11, 2026, 45.00, 'tarjeta',       '10000005P'),
-  ('2026-12-01', 12, 2026, 45.00, 'tarjeta',       '10000001G'),
-  ('2026-12-01', 12, 2026, 45.00, 'bizum',         '10000002M'),
-  ('2026-12-02', 12, 2026, 45.00, 'transferencia', '10000003Y'),
-  ('2026-12-03', 12, 2026, 45.00, 'tarjeta',       '10000005P'),
-  ('2026-12-01', 12, 2026, 45.00, 'efectivo',      '10000006D');
+  ('2026-11-01', 11, 2026, 65.00, 'tarjeta',       '10000001G'),
+  ('2026-11-02', 11, 2026, 65.00, 'bizum',         '10000002M'),
+  ('2026-11-03', 11, 2026, 65.00, 'transferencia', '10000003Y'),
+  ('2026-11-05', 11, 2026, 65.00, 'efectivo',      '10000004F'),
+  ('2026-11-05', 11, 2026, 65.00, 'tarjeta',       '10000005P'),
+  ('2026-12-01', 12, 2026, 65.00, 'tarjeta',       '10000001G'),
+  ('2026-12-01', 12, 2026, 65.00, 'bizum',         '10000002M'),
+  ('2026-12-02', 12, 2026, 65.00, 'transferencia', '10000003Y'),
+  ('2026-12-03', 12, 2026, 65.00, 'tarjeta',       '10000005P'),
+  ('2026-12-01', 12, 2026, 65.00, 'efectivo',      '10000006D'),
+  ('2026-12-09',  1, 2027, 65.00, 'bizum',         '10000002M'),
+  ('2026-12-09',  1, 2027, 65.00, 'transferencia', '10000003Y');
 
 -- 6. RESERVAS ------------------------------------------------------------------
 -- La clase se busca por actividad + fecha. El trigger comprobar_reserva sigue
@@ -91,7 +96,7 @@ from (values
   ('10000001G', 'Yoga',     '2026-12-10', 'confirmada'),
   ('10000001G', 'Crossfit', '2026-12-10', 'confirmada'),
   ('10000001G', 'Spinning', '2026-12-11', 'confirmada'),
-  ('10000001G', 'Pilates',  '2026-12-12', 'confirmada'),
+  ('10000001G', 'Pilates',  '2026-12-11', 'confirmada'),
   ('10000001G', 'Boxeo',    '2026-12-14', 'confirmada'),
   ('10000001G', 'Yoga',     '2026-12-15', 'confirmada'),
   ('10000001G', 'Spinning', '2026-12-16', 'confirmada'),
@@ -103,7 +108,7 @@ from (values
   ('10000002M', 'Crossfit', '2027-01-07', 'confirmada'),
   -- Elena (una reserva cancelada por ella)
   ('10000003Y', 'Yoga',     '2026-12-10', 'confirmada'),
-  ('10000003Y', 'Pilates',  '2026-12-12', 'cancelada'),
+  ('10000003Y', 'Pilates',  '2026-12-11', 'cancelada'),
   ('10000003Y', 'Yoga',     '2026-12-23', 'confirmada'),
   ('10000003Y', 'Yoga',     '2027-01-08', 'confirmada'),
   -- Sara
