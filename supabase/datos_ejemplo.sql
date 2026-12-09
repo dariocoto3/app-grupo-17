@@ -15,7 +15,8 @@
 -- Las fechas de las clases son de diciembre de 2026 y enero de 2027, todas
 -- de lunes a viernes y dentro del horario (lo exige la migración 006).
 -- Para poder reservar hace falta haber pagado ese mes: por eso Carlos y
--- Elena tienen también pagado enero.
+-- Elena tienen también pagado enero. Las suscripciones (básica, estándar y
+-- premium) las crea la migración 007, así que hay que aplicarla antes.
 -- =============================================================================
 
 begin;
@@ -71,28 +72,36 @@ from (values
 join public.actividad a on a.nombre = v.actividad;
 
 -- 5. PAGOS ---------------------------------------------------------------------
-insert into public.pago (fecha_pago, mes, anio, importe, metodo_pago, dni_cliente) values
-  ('2026-11-01', 11, 2026, 65.00, 'tarjeta',       '10000001G'),
-  ('2026-11-02', 11, 2026, 65.00, 'bizum',         '10000002M'),
-  ('2026-11-03', 11, 2026, 65.00, 'transferencia', '10000003Y'),
-  ('2026-11-05', 11, 2026, 65.00, 'efectivo',      '10000004F'),
-  ('2026-11-05', 11, 2026, 65.00, 'tarjeta',       '10000005P'),
-  ('2026-12-01', 12, 2026, 65.00, 'tarjeta',       '10000001G'),
-  ('2026-12-01', 12, 2026, 65.00, 'bizum',         '10000002M'),
-  ('2026-12-02', 12, 2026, 65.00, 'transferencia', '10000003Y'),
-  ('2026-12-03', 12, 2026, 65.00, 'tarjeta',       '10000005P'),
-  ('2026-12-01', 12, 2026, 65.00, 'efectivo',      '10000006D'),
-  ('2026-12-09',  1, 2027, 65.00, 'bizum',         '10000002M'),
-  ('2026-12-09',  1, 2027, 65.00, 'transferencia', '10000003Y');
+-- Cada pago dice qué suscripción se paga ese mes (se busca por su tipo).
+-- El importe lo pone la base de datos a partir del precio de la suscripción.
+-- Sara tiene la básica (4 clases), Hugo la premium (12) y el resto la estándar (8).
+insert into public.pago (fecha_pago, mes, anio, importe, metodo_pago, dni_cliente, codigo_suscripcion)
+select v.fecha::date, v.mes, v.anio, s.precio_mensual, v.metodo, v.dni, s.codigo_suscripcion
+from (values
+  ('2026-11-01', 11, 2026, 'tarjeta',       '10000001G', 'estandar'),
+  ('2026-11-02', 11, 2026, 'bizum',         '10000002M', 'estandar'),
+  ('2026-11-03', 11, 2026, 'transferencia', '10000003Y', 'estandar'),
+  ('2026-11-05', 11, 2026, 'efectivo',      '10000004F', 'estandar'),
+  ('2026-11-05', 11, 2026, 'tarjeta',       '10000005P', 'basica'),
+  ('2026-12-01', 12, 2026, 'tarjeta',       '10000001G', 'estandar'),
+  ('2026-12-01', 12, 2026, 'bizum',         '10000002M', 'estandar'),
+  ('2026-12-02', 12, 2026, 'transferencia', '10000003Y', 'estandar'),
+  ('2026-12-03', 12, 2026, 'tarjeta',       '10000005P', 'basica'),
+  ('2026-12-01', 12, 2026, 'efectivo',      '10000006D', 'premium'),
+  ('2026-12-09',  1, 2027, 'bizum',         '10000002M', 'estandar'),
+  ('2026-12-09',  1, 2027, 'transferencia', '10000003Y', 'estandar')
+) as v(fecha, mes, anio, metodo, dni, tipo)
+join public.suscripcion s on s.tipo = v.tipo;
 
 -- 6. RESERVAS ------------------------------------------------------------------
 -- La clase se busca por actividad + fecha. El trigger comprobar_reserva sigue
 -- funcionando aquí: si algo incumpliera las reglas (clase cancelada o pasada,
--- más de 8 al mes), todo este archivo fallaría y no se guardaría nada.
+-- más clases de las de su suscripción…), todo el archivo fallaría y no se
+-- guardaría nada.
 insert into public.reserva (dni_cliente, codigo_clase, estado, asistencia)
 select v.dni, c.codigo_clase, v.estado, false
 from (values
-  -- Ana: 8 clases en diciembre, justo en el límite (una novena daría error).
+  -- Ana (estándar): 8 clases en diciembre, justo en el límite (una novena daría error).
   ('10000001G', 'Yoga',     '2026-12-10', 'confirmada'),
   ('10000001G', 'Crossfit', '2026-12-10', 'confirmada'),
   ('10000001G', 'Spinning', '2026-12-11', 'confirmada'),
