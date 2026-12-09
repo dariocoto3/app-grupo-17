@@ -110,7 +110,7 @@
   <!-- Bloque 2: ENTRENADOR -->
   <section>
     <h2>Entrenadores</h2>
-    <p class="nota">Los ve cualquier usuario con sesión. Darlos de alta: ver la migración 004 propuesta.</p>
+    <p class="nota">Los ve cualquier usuario con sesión. Solo un administrador puede darlos de alta.</p>
     <p id="estado-entrenador"></p>
     <div class="tabla-scroll"><table id="tabla-entrenador"></table></div>
     <details>
@@ -174,7 +174,7 @@
   <!-- Bloque 5: PAGO -->
   <section>
     <h2>Pagos</h2>
-    <p class="nota">Cada cliente ve sus pagos. Registrarlos: ver la migración 004 propuesta.</p>
+    <p class="nota">Cada cliente ve sus pagos; el administrador los ve todos y los registra.</p>
     <p id="estado-pago"></p>
     <div class="tabla-scroll"><table id="tabla-pago"></table></div>
     <details>
@@ -411,7 +411,10 @@
         const e = await clienteSupabase.from('entrenador').select('dni_entrenador').eq('usuario_id', uid).maybeSingle();
         miDniCliente = c.data?.dni_cliente ?? null;
         miDniEntrenador = e.data?.dni_entrenador ?? null;
+        // El papel de administrador va en app_metadata (migración 004).
+        const esAdmin = sesion.user.app_metadata?.rol === 'admin';
         $('rol-actual').textContent =
+          esAdmin         ? '(administrador)' :
           miDniEntrenador ? '(entrenador ' + miDniEntrenador + ')' :
           miDniCliente    ? '(cliente ' + miDniCliente + ')' :
                             '(sin ficha todavía)';

@@ -50,7 +50,7 @@ JavaScript de la web:
 ```
 
 Migraciones aplicadas en el proyecto: `001_tablas`, `002_seguridad`,
-`003_funciones_privadas`.
+`003_funciones_privadas`, `004_administrador`.
 
 ## Modelo de datos (resumen)
 
@@ -78,6 +78,11 @@ Reglas de negocio implementadas en la base de datos:
 - Un cliente no puede tener más de **8 reservas confirmadas** en clases del
   mismo mes.
 - Solo se puede reservar una clase `programada` y que no haya pasado.
+
+Administrador: un usuario cuya cuenta lleva `"rol": "admin"` en
+`app_metadata` (solo se pone desde el panel de Supabase). Puede dar de alta
+entrenadores, registrar pagos y ver todos los clientes y pagos
+(migración `004_administrador`).
 
 Las contraseñas **no** se guardan en nuestras tablas: las gestiona Supabase Auth
 (`auth.users`), y `cliente.usuario_id` / `entrenador.usuario_id` enlazan con ella.
