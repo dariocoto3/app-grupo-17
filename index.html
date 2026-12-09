@@ -813,12 +813,9 @@ const opcionesMetodo = '<option value="tarjeta">Tarjeta</option><option value="b
 /* ---------------------------------------------------------------------
    4.7b · CALENDARIO, FOTO DE PERFIL Y RECORDATORIOS
    --------------------------------------------------------------------- */
-// Añadir una clase al calendario del móvil. Dos formas:
-//  - Google Calendar: un enlace que abre Google con el evento ya relleno.
-//  - iPhone / Outlook: un archivo .ics (el formato estándar de calendario).
-//    Al abrirlo, el móvil pregunta si quieres añadir el evento.
+// Añadir una clase a Google Calendar: un enlace que abre Google con el
+// evento ya relleno (nombre, fecha, hora y lugar); solo hay que guardarlo.
 const fechaCal = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');   // 20261210T080000Z
-const textoIcs = t => String(t).replace(/[\;,]/g, m => '\\' + m);
 function enlaceGoogle(cl) {
   const a = actDe(cl.codigo_actividad), e = entDe(cl.dni_entrenador);
   return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({
@@ -827,20 +824,8 @@ function enlaceGoogle(cl) {
     details: `Clase con ${e.nombre}. Reservada desde la app del centro.`, location: INFO_CENTRO.direccion,
   });
 }
-function enlaceIcs(cl) {
-  const a = actDe(cl.codigo_actividad), e = entDe(cl.dni_entrenador);
-  const lineas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Grupo 17//Centro de Entrenamiento//ES', 'BEGIN:VEVENT',
-    `UID:clase-${cl.codigo_clase}@app-grupo-17`, `DTSTAMP:${fechaCal(now())}`,
-    `DTSTART:${fechaCal(inicioDe(cl))}`, `DTEND:${fechaCal(finDe(cl))}`,
-    `SUMMARY:${textoIcs(a.nombre + ' · ' + INFO_CENTRO.nombre.join(' '))}`,
-    `DESCRIPTION:${textoIcs('Clase con ' + e.nombre + '.')}`, `LOCATION:${textoIcs(INFO_CENTRO.direccion)}`,
-    'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:Tu clase empieza en 1 hora', 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR'];
-  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(lineas.join('\r\n'));
-}
 const botonesCalendario = cl => `
-  <a class="btn sm" href="${esc(enlaceGoogle(cl))}" target="_blank" rel="noopener">＋ Google<span class="solo-pc">&nbsp;Calendar</span></a>
-  <a class="btn sm" href="${enlaceIcs(cl)}" download="clase-${cl.codigo_clase}.ics">＋ iPhone<span class="solo-pc">&nbsp;/ Outlook</span></a>`;
+  <a class="btn sm" href="${esc(enlaceGoogle(cl))}" target="_blank" rel="noopener">＋ Añadir a Google Calendar</a>`;
 
 // Foto de perfil: se recorta en cuadrado, se reduce a 192×192 y se guarda en
 // este dispositivo (localStorage), con el id de la cuenta: cada cuenta tiene
@@ -1408,7 +1393,7 @@ function vistaAjustes() {
         `<label class="interruptor"><input type="checkbox" id="ajNotif" ${a.notif ? 'checked' : ''} ${!soporta || bloqueadas ? 'disabled' : ''} aria-label="Recordatorio de mis clases"><span></span></label>`) +
       opcion('¿Cuánto antes?', 'Cuándo llega el aviso.', `<select id="ajAntelacion" class="btn" ${a.notif ? '' : 'disabled'}>${[[30, '30 minutos'], [60, '1 hora'], [120, '2 horas'], [1440, '1 día']].map(([v, t]) => `<option value="${v}" ${a.antelacion === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`) +
       opcion('Probar', 'Envía un aviso de prueba ahora.', `<button class="btn sm" data-probar-notif ${a.notif ? '' : 'disabled'}>Enviar prueba</button>`) +
-      `<p class="aviso" style="margin-top:8px">Los avisos llegan mientras la app esté abierta en el navegador. Para que te avise tu móvil aunque la cierres, añade cada clase a tu calendario desde <b>Mi horario</b> o desde su ficha (Google Calendar o iPhone): el evento ya lleva un aviso 1 hora antes.</p>`;
+      `<p class="aviso" style="margin-top:8px">Los avisos llegan mientras la app esté abierta en el navegador. Para que te avise tu móvil aunque la cierres, añade cada clase a tu calendario desde <b>Mi horario</b> o desde su ficha con «Añadir a Google Calendar»: Google te avisará según los avisos que tengas puestos en tu calendario.</p>`;
   } else if (sec === 'cuenta') cuerpo =
     opcion('Email', 'Con él inicias sesión.', `<span>${esc(U.sesion.user.email)}</span>`) +
     (U.dniCliente ? opcion('Suscripción de este mes', 'Se elige cada mes al pagar.', `<span>${esc(nombreSusc(suscMes(U.dniCliente, now().getFullYear(), now().getMonth() + 1)))}</span>`) : '') +

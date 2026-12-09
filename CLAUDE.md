@@ -130,7 +130,7 @@ Pantallas de la web (todo en `index.html`):
   estamos** y **Quiénes somos**. Son un boceto: los datos del centro y del
   equipo están en las constantes `INFO_CENTRO` y `EQUIPO`.
 - Cliente: **Mi horario** (semana con sus clases, cupo del mes y próxima
-  clase con botón para añadirla a Google Calendar o al iPhone), **Reservar**
+  clase con botón para añadirla a Google Calendar), **Reservar**
   (calendario del mes; al pulsar una clase se abre su ficha), **Pagos** y
   **Ajustes**.
 - Entrenador: **Mis clases** (semana con las clases que imparte, plazas
