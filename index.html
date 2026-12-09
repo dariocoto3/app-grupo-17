@@ -140,15 +140,42 @@ label.plan:has(input:focus-visible){outline:3px solid var(--rel);outline-offset:
 .mes-pago{display:flex;gap:8px;flex-wrap:wrap}
 .aviso{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--muted)}
 
-/* Portada (sin sesión) */
-.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
-@media (max-width:860px){.hero{grid-template-columns:1fr}}
-.hero h2{font-size:38px;line-height:1.05}
+/* Parte pública (sin sesión): 4 pantallas. Cada una cabe en la ventana
+   (min-height = alto de la ventana menos la cabecera), sin tener que deslizar. */
+.pantalla{min-height:calc(100vh - 150px);display:grid;align-content:center;gap:22px}
+@media (max-width:860px){.pantalla{min-height:0;align-content:start}}
+.cabecera-pantalla{text-align:center;display:grid;gap:6px;justify-items:center}
+.cabecera-pantalla h2{font-size:clamp(32px,4.5vw,44px)}
+.cabecera-pantalla p{color:var(--muted);max-width:56ch}
+.inicio{justify-items:center;text-align:center;gap:16px}
+.etiqueta{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.titulo{font-size:clamp(46px,7.5vw,84px);line-height:.92;letter-spacing:-.01em}
+.titulo mark{background:var(--entity);color:#1B1F1D;padding:0 .1em}
+.lema{font-size:19px;color:var(--muted);max-width:44ch}
+.acceso{width:min(420px,100%);text-align:left;border-top:5px solid var(--accent);box-shadow:0 12px 32px rgba(0,0,0,.08)}
+.acceso h3{margin-bottom:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 12px;font-size:14px}
+.chip b{font-family:var(--display);font-size:17px}
+.plan.destacado{border-top-color:var(--rel)}
+.plan .sello{position:absolute;top:10px;right:12px;font-size:11px;font-weight:700;background:var(--rel);color:#1B1F1D;border-radius:99px;padding:1px 8px}
+.plan ul{margin:6px 0 4px;padding-left:18px;font-size:14px;display:grid;gap:3px}
+@media (max-width:600px){.plan ul{display:none}}   /* en el móvil, solo lo esencial */
+.plan .btn{margin-top:6px}
+.donde{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:stretch}
+@media (max-width:860px){.donde{grid-template-columns:1fr}}
+.mapa{width:100%;height:100%;min-height:360px;border:0;border-radius:10px;background:var(--soft)}
+.contacto{display:grid;gap:14px;align-content:start}
+.contacto dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.contacto dt{color:var(--muted);font-size:13px;font-weight:700}
+.contacto dd{margin:0}
+.equipo{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.persona{display:grid;gap:6px;justify-items:center;align-content:start;text-align:center}
+.foto{width:104px;height:104px;border-radius:50%;background:var(--soft);border:2px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:12px;font-weight:700}
+.estrellas{color:var(--line);letter-spacing:2px;font-size:18px;line-height:1}
 .tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:8px;margin-bottom:12px}
 .tabs button{flex:1;border:0;background:transparent;padding:6px 12px;border-radius:6px;cursor:pointer;color:var(--muted);font-weight:700}
 .tabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-.act{border:1px solid var(--line);border-left:5px solid var(--entity);border-radius:8px;padding:10px 12px;display:grid;gap:2px}
 
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:8px;max-width:min(560px,calc(100% - 32px));box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:20;font-size:14px;display:none}
 .toast.show{display:block}
@@ -519,43 +546,133 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(
    la base de datos pasa por esc().
    --------------------------------------------------------------------- */
 
-// Portada: sin sesión iniciada.
-function vistaPortada() {
+// ===== PARTE PÚBLICA (sin sesión): 4 pantallas =====
+// BOCETO: estos datos son provisionales. Cuando los tengáis, se cambian aquí
+// y en el resto de la página se actualizan solos.
+const INFO_CENTRO = {
+  nombre: ['Centro de', 'Entrenamiento'],             // el nombre, en dos líneas
+  lema: 'Entrena en grupos pequeños, con entrenadores que conocen tu nombre.',
+  direccion: 'Calle Ejemplo 1, 28001 Madrid',          // provisional
+  mapa: 'Puerta del Sol, Madrid',                      // lo que se busca en Google Maps (provisional)
+  telefono: '+34 600 000 000',                         // provisional
+  email: 'hola@ejemplo.com',                           // provisional
+};
+const EQUIPO = [                                       // provisional: fotos y textos de ejemplo
+  { nombre: 'Lucía Martín', especialidad: 'Yoga y pilates', texto: 'Diez años enseñando a moverse mejor y sin prisas.' },
+  { nombre: 'Javier Ruiz', especialidad: 'Crossfit y boxeo', texto: 'Le gustan las clases intensas y que cada uno lleve su ritmo.' },
+  { nombre: 'Marta Sánchez', especialidad: 'Spinning', texto: 'Música alta, buen ambiente y mucha energía.' },
+];
+const PANTALLAS = [
+  { id: 'inicio', txt: 'Inicio' }, { id: 'planes', txt: 'Planes y tarifas' },
+  { id: 'donde', txt: 'Dónde estamos' }, { id: 'equipo', txt: 'Quiénes somos' },
+];
+// La pantalla se guarda en la dirección (#planes, #donde…): así funcionan
+// los botones de atrás/adelante del navegador y se puede compartir el enlace.
+const pantallaActual = () => { const h = location.hash.slice(1); return PANTALLAS.some(p => p.id === h) ? h : 'inicio'; };
+function irA(id, enfocarLogin) {
+  if (location.hash !== '#' + id) location.hash = id; else render();
+  window.scrollTo(0, 0);
+  if (enfocarLogin) setTimeout(() => document.getElementById('aEmail')?.focus(), 0);
+}
+window.addEventListener('hashchange', () => { if (!U.sesion) render(); });
+
+function vistaPublica() {
+  return { inicio: vistaInicio, planes: vistaPlanes, donde: vistaDonde, equipo: vistaEquipo }[pantallaActual()]();
+}
+const notaBoceto = '<p class="aviso" style="text-align:center">Boceto: datos y textos provisionales.</p>';
+
+// 1 · Inicio: nombre, lema y el acceso bien visible en el centro.
+function vistaInicio() {
   const entrar = UI.modoAcceso === 'entrar';
+  const desde = D.suscripciones.length ? Math.min(...D.suscripciones.map(x => x.precio_mensual)) : null;
   return `
-  <section class="hero">
-    <div class="panel" style="display:grid;gap:12px">
-      <h2>Reserva tus clases</h2>
-      <p>Elige tu suscripción, págala desde la app y apúntate a las clases en un clic.</p>
-      <ul class="rules">
-        <li>Horario: ${HORARIO_TXT}.</li>
-        <li>Una sala y ${AFORO} plazas por clase.</li>
-        <li>Las reservas se cierran ${ANTELACION_H} horas antes de empezar. Puedes cancelar hasta que empiece la clase.</li>
-        <li>La mensualidad se paga en la pestaña <b>Pagos</b>; cada mes puedes cambiar de suscripción.</li>
-      </ul>
-    </div>
-    <div class="panel">
+  <section class="pantalla inicio">
+    <span class="etiqueta">Lunes a viernes · 07:00–12:00 y 16:00–21:00</span>
+    <h2 class="titulo">${esc(INFO_CENTRO.nombre[0])}<br><mark>${esc(INFO_CENTRO.nombre[1])}</mark></h2>
+    <p class="lema">${esc(INFO_CENTRO.lema)}</p>
+    <div class="panel acceso">
       <div class="tabs" role="group" aria-label="Acceso">
-        <button type="button" data-acceso="entrar" aria-pressed="${entrar}">Entrar</button>
+        <button type="button" data-acceso="entrar" aria-pressed="${entrar}">Iniciar sesión</button>
         <button type="button" data-acceso="crear" aria-pressed="${!entrar}">Crear cuenta</button>
       </div>
       <form class="f" id="fAcceso">
         <div class="fr"><label for="aEmail">Email</label><input id="aEmail" type="email" required autocomplete="username"></div>
         <div class="fr"><label for="aPass">Contraseña</label><input id="aPass" type="password" required minlength="6" autocomplete="${entrar ? 'current-password' : 'new-password'}"></div>
-        <button class="btn primary">${entrar ? 'Iniciar sesión' : 'Crear cuenta'}</button>
-        <p class="hint">${entrar ? '¿Es tu primera vez? Pulsa «Crear cuenta».' : 'Después de crearla completarás tu ficha de cliente. Si eres entrenador, usa el email con el que te dieron de alta en recepción.'}</p>
+        <button class="btn primary">${entrar ? 'Entrar' : 'Crear cuenta'}</button>
+        <p class="hint">${entrar ? '¿Es tu primera vez? Pulsa «Crear cuenta».' : 'Después completarás tu ficha. Si eres entrenador, usa el email que diste en recepción.'}</p>
       </form>
     </div>
-  </section>
-  <section class="panel">
-    <div class="panel-head"><h2>Suscripciones</h2><span class="muted small">Precio al mes</span></div>
-    <div class="planes">${D.suscripciones.map(s => tarjetaPlan(s)).join('')}</div>
-  </section>
-  <section class="panel">
-    <div class="panel-head"><h2>Actividades</h2><span class="muted small">${D.actividades.length} actividades</span></div>
-    ${D.actividades.length ? `<div class="acts">${D.actividades.map(a => `<div class="act"><b>${esc(a.nombre)}</b>
-      <span class="small muted">${a.duracion} min · ${esc(mayus(a.nivel))}</span>${a.descripcion ? `<span class="small">${esc(a.descripcion)}</span>` : ''}</div>`).join('')}</div>`
-      : '<p class="muted">Todavía no hay actividades.</p>'}
+    <div class="chips">
+      <span class="chip"><b>${AFORO}</b> personas por clase</span>
+      ${desde ? `<button class="chip" style="cursor:pointer" data-pantalla="planes"><b>${D.suscripciones.length}</b> planes desde <b>${desde} €</b></button>` : ''}
+      <span class="chip"><b>${D.actividades.length}</b> actividades</span>
+    </div>
+  </section>`;
+}
+
+// 2 · Planes y tarifas: las suscripciones (de la tabla suscripcion) con más detalle.
+function vistaPlanes() {
+  const extras = { basica: ['Ideal para empezar', 'Una clase a la semana'], estandar: ['Dos clases a la semana', 'El equilibrio perfecto'], premium: ['Tres clases a la semana', 'Para quien quiere ir a por todas'] };
+  return `
+  <section class="pantalla">
+    <div class="cabecera-pantalla"><h2>Planes y tarifas</h2>
+      <p>Pagas cada mes desde la app y eliges el plan que mejor te venga. Sin matrícula ni permanencia: puedes cambiar de plan cada mes.</p></div>
+    <div class="planes">${D.suscripciones.map(x => `
+      <div class="plan ${x.tipo === 'estandar' ? 'destacado' : ''}">
+        ${x.tipo === 'estandar' ? '<span class="sello">El más elegido</span>' : ''}
+        <span class="tipo">${esc(nombreSusc(x))}</span>
+        <span class="precio num">${x.precio_mensual} € <small>/ mes</small></span>
+        <span><b>${x.max_clases_mes} clases</b> al mes · ${(x.precio_mensual / x.max_clases_mes).toFixed(2).replace('.', ',')} € por clase</span>
+        <ul>${(extras[x.tipo] || []).map(t => `<li>${t}</li>`).join('')}<li>Todas las actividades</li><li>Reserva y cancela desde la app</li></ul>
+        <button class="btn ${x.tipo === 'estandar' ? 'primary' : ''}" data-empezar>Empezar</button>
+      </div>`).join('')}</div>
+    <p class="hint" style="text-align:center">Actividades: ${D.actividades.map(a => esc(a.nombre)).join(' · ') || '—'}. Máximo ${AFORO} personas por clase.</p>
+  </section>`;
+}
+
+// 3 · Dónde estamos: mapa de Google Maps y datos de contacto.
+function vistaDonde() {
+  const mapa = 'https://maps.google.com/maps?q=' + encodeURIComponent(INFO_CENTRO.mapa) + '&z=15&output=embed';
+  return `
+  <section class="pantalla">
+    <div class="cabecera-pantalla"><h2>Dónde estamos</h2></div>
+    <div class="donde">
+      <iframe class="mapa" src="${mapa}" title="Mapa: ${esc(INFO_CENTRO.direccion)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <div class="panel contacto">
+        <h3>Contacto</h3>
+        <dl>
+          <dt>Dirección</dt><dd>${esc(INFO_CENTRO.direccion)}</dd>
+          <dt>Teléfono</dt><dd><a href="tel:${esc(INFO_CENTRO.telefono.replace(/\s/g, ''))}">${esc(INFO_CENTRO.telefono)}</a></dd>
+          <dt>Correo</dt><dd><a href="mailto:${esc(INFO_CENTRO.email)}">${esc(INFO_CENTRO.email)}</a></dd>
+        </dl>
+        <h3>Horario</h3>
+        <dl>
+          <dt>Lunes a viernes</dt><dd>07:00–12:00 y 16:00–21:00</dd>
+          <dt>Sábado y domingo</dt><dd>Cerrado</dd>
+        </dl>
+      </div>
+    </div>
+    ${notaBoceto}
+  </section>`;
+}
+
+// 4 · Quiénes somos: los entrenadores, con foto, descripción y valoraciones.
+function vistaEquipo() {
+  const iniciales = n => n.split(' ').map(x => x[0]).slice(0, 2).join('');
+  return `
+  <section class="pantalla">
+    <div class="cabecera-pantalla"><h2>Quiénes somos</h2>
+      <p>Un centro pequeño, con una sola sala y grupos de ${AFORO} personas como máximo, para que cada clase sea casi personal.</p></div>
+    <div class="equipo">${EQUIPO.map(e => `
+      <div class="panel persona">
+        <div class="foto" aria-label="Foto de ${esc(e.nombre)}">${esc(iniciales(e.nombre))}<br>Foto</div>
+        <h3>${esc(e.nombre)}</h3>
+        <span class="pill">${esc(e.especialidad)}</span>
+        <p class="small">${esc(e.texto)}</p>
+        <span class="estrellas" aria-hidden="true">★★★★★</span>
+        <span class="small muted">Valoraciones de sus clases: próximamente</span>
+      </div>`).join('')}</div>
+    ${notaBoceto}
   </section>`;
 }
 
@@ -591,6 +708,7 @@ function vistaCliente() {
     .map(r => claseDe(r.codigo_clase)).filter(cl => cl && cl.estado === 'programada' && inicioDe(cl) > T)
     .sort((a, b) => inicioDe(a) - inicioDe(b));
   const prox = mias[0];
+  const visibles = UI.verTodas ? mias : mias.slice(0, 4);   // listas cortas: menos desplazamiento
   const M = addDays(mondayOf(T), UI.semana * 7);
   const dias = [...Array(5)].map((_, i) => iso(addDays(M, i)));
   const etiqueta = UI.semana === 0 ? 'Esta semana' : UI.semana === 1 ? 'Semana que viene' : `Dentro de ${UI.semana} semanas`;
@@ -631,9 +749,11 @@ function vistaCliente() {
 
   <section class="grid2">
     <div class="panel"><div class="panel-head"><h2>Mis reservas</h2><span class="muted small">${mias.length} próximas</span></div>
-      <div class="list">${mias.length ? mias.map(cl => `<div class="li">${insignia(cl.fecha)}
+      <div class="list">${mias.length ? visibles.map(cl => `<div class="li">${insignia(cl.fecha)}
         <div><b>${esc(actDe(cl.codigo_actividad).nombre)}</b><div class="small muted">${fmtLarga(cl.fecha)} · ${cl.hora_inicio}–${cl.hora_fin} · ${esc(entDe(cl.dni_entrenador).nombre)}</div></div>
-        <button class="btn sm danger" data-cancelar="${cl.codigo_clase}">Cancelar</button></div>`).join('') : '<p class="muted">No tienes reservas próximas.</p>'}</div>
+        <button class="btn sm danger" data-cancelar="${cl.codigo_clase}">Cancelar</button></div>`).join('')
+        + (mias.length > 4 ? `<div class="li" style="grid-template-columns:1fr"><button class="btn sm" data-ver-todas>${UI.verTodas ? 'Ver menos' : `Ver las ${mias.length}`}</button></div>` : '')
+        : '<p class="muted">No tienes reservas próximas.</p>'}</div>
     </div>
     <div class="panel"><div class="panel-head"><h2>Mis pagos</h2><button class="btn sm" data-vista="pagos">Ir a Pagos</button></div>
       ${listaPagos(pagos.slice(0, 4))}
@@ -753,11 +873,11 @@ function vistaEntrenador() {
       <details style="margin-top:14px"><summary class="small" style="cursor:pointer;font-weight:700">Nueva actividad</summary>${formActividad()}</details>
     </div>
     <div class="panel"><div class="panel-head"><h2>Mis próximas clases</h2></div>
-      <div class="list">${prox.length ? prox.slice(0, UI.verTodas ? 999 : 10).map(fila).join('') + (prox.length > 10 ? `<div class="li" style="grid-template-columns:1fr"><button class="btn sm" data-ver-todas>${UI.verTodas ? 'Ver menos' : `Ver las ${prox.length}`}</button></div>` : '') : '<p class="muted">No tienes clases programadas.</p>'}</div>
+      <div class="list">${prox.length ? prox.slice(0, UI.verTodas ? 999 : 5).map(fila).join('') + (prox.length > 5 ? `<div class="li" style="grid-template-columns:1fr"><button class="btn sm" data-ver-todas>${UI.verTodas ? 'Ver menos' : `Ver las ${prox.length}`}</button></div>` : '') : '<p class="muted">No tienes clases programadas.</p>'}</div>
     </div>
   </section>
   <section class="panel"><div class="panel-head"><h2>Clases impartidas</h2><span class="muted small">Marca quién vino</span></div>
-    <div class="list">${pasadas.length ? pasadas.slice(0, 10).map(fila).join('') : '<p class="muted">Aún no has impartido clases.</p>'}</div>
+    <div class="list">${pasadas.length ? pasadas.slice(0, 5).map(fila).join('') : '<p class="muted">Aún no has impartido clases.</p>'}</div>
   </section>`;
 }
 
@@ -811,16 +931,19 @@ function vistaRecepcion() {
    --------------------------------------------------------------------- */
 function render() {
   // Pestañas y usuario (arriba a la derecha).
+  // Sin sesión: las 4 pantallas públicas. Con sesión: las pestañas de cada papel.
   const vistas = vistasDisponibles();
-  document.getElementById('roles').innerHTML = vistas.map(v =>
-    `<button type="button" data-vista="${v.id}" aria-pressed="${v.id === UI.vista}">${v.txt}</button>`).join('');
+  document.getElementById('roles').innerHTML = U.sesion
+    ? vistas.map(v => `<button type="button" data-vista="${v.id}" aria-pressed="${v.id === UI.vista}">${v.txt}</button>`).join('')
+    : PANTALLAS.map(p => `<button type="button" data-pantalla="${p.id}" aria-pressed="${p.id === pantallaActual()}">${p.txt}</button>`).join('');
   document.getElementById('who').innerHTML = U.sesion
-    ? `<span class="email">${esc(U.sesion.user.email)}</span><button class="btn sm" data-salir>Cerrar sesión</button>` : '';
+    ? `<span class="email">${esc(U.sesion.user.email)}</span><button class="btn sm" data-salir>Cerrar sesión</button>`
+    : `<button class="btn sm primary" data-iniciar>Iniciar sesión</button>`;
 
   const app = document.getElementById('app');
   if (UI.cargando) { app.innerHTML = '<section class="panel"><p class="muted">Cargando…</p></section>'; return; }
   const vistasHTML = { cliente: vistaCliente, pagos: vistaPagos, entrenador: vistaEntrenador, recepcion: vistaRecepcion, ficha: vistaFicha };
-  app.innerHTML = U.sesion ? vistasHTML[UI.vista]() : vistaPortada();
+  app.innerHTML = U.sesion ? vistasHTML[UI.vista]() : vistaPublica();
 
   // En Pagos, el botón dice cuánto se va a pagar según la suscripción elegida.
   const fp = document.getElementById('fPagar');
@@ -849,6 +972,9 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (d.vista) { UI.vista = d.vista; UI.abierta = null; render(); window.scrollTo(0, 0); }
   else if (d.acceso) { UI.modoAcceso = d.acceso; render(); }
+  else if (d.pantalla) irA(d.pantalla);
+  else if ('iniciar' in d) { UI.modoAcceso = 'entrar'; irA('inicio', true); }
+  else if ('empezar' in d) { UI.modoAcceso = 'crear'; irA('inicio', true); }
   else if ('salir' in d) salir();
   else if (d.semana) { UI.semana = Math.max(0, UI.semana + Number(d.semana)); render(); }
   else if (d.reservar) reservar(Number(d.reservar));
