@@ -133,6 +133,12 @@ Pantallas de la web (todo en `index.html`):
   clase con botón para añadirla a Google Calendar o al iPhone), **Reservar**
   (calendario del mes; al pulsar una clase se abre su ficha), **Pagos** y
   **Ajustes**.
+- Entrenador: **Mis clases** (semana con las clases que imparte, plazas
+  ocupadas y próxima clase; al pulsar una se ven los apuntados y se puede
+  cancelar), **Proponer clase** (formulario con aviso al momento si el hueco
+  no vale, cómo está la sala ese día y desplegable «Nueva actividad») e
+  **Impartidas** (clases ya dadas, pasar lista y hueco para las valoraciones,
+  pendientes de definir). En Ajustes › Perfil edita su ficha.
 - Recepción: **Resumen** (estadísticas del mes), **Clientes** (tabla con
   buscador; alta, baja, pago y edición), **Entrenadores** (fichas; alta, baja
   y edición) y **Actividades**. Sus Ajustes solo tienen Apariencia.
