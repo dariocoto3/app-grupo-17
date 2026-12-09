@@ -124,9 +124,14 @@ Pantallas de la web (todo en `index.html`):
   (calendario del mes; al pulsar una clase se abre su ficha), **Pagos** y
   **Ajustes**.
 - **Ajustes** (para todos): tema claro u oscuro, color, tamaño del texto,
-  foto de perfil y recordatorios. Se guardan en el navegador (`localStorage`),
-  no en Supabase. Lo único que va a la base de datos es la ficha del cliente
-  (nombre, apellidos, teléfono, fecha de nacimiento) y el cambio de contraseña.
+  pantalla al entrar, recordatorios y foto de perfil. Son **de cada cuenta**:
+  se guardan en Supabase Auth, en el `user_metadata` del usuario (con
+  `auth.updateUser`), no en nuestras tablas. Sin sesión, y al cerrarla, se
+  vuelve a los de fábrica. La foto es demasiado grande para `user_metadata`:
+  se guarda en el navegador con el id de la cuenta. `user_metadata` lo puede
+  cambiar el propio usuario, así que **nunca** se usa para permisos (para eso
+  está `app_metadata`). La ficha del cliente (nombre, apellidos, teléfono,
+  fecha de nacimiento) se edita en su tabla, con su política RLS.
 - Idea de diseño: cada pantalla debe caber sin deslizar; si no cabe, mejor
   otra pestaña o una ventana que una página larga.
 
