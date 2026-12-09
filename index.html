@@ -298,7 +298,7 @@ a.btn.primary{color:var(--on-accent)}
 
 /* Móvil: cabecera compacta (nombre y foto arriba, pestañas debajo a todo el ancho). */
 @media (max-width:600px){
-  .brand small{display:none} h1{font-size:21px}
+  .brand small{display:none} h1{font-size:18px} .brand{gap:8px} .logo{width:30px;height:30px;font-size:16px} .who{gap:6px}
   .top-in{padding:10px 12px;gap:8px}
   .brand{order:1} .who{order:2} nav.roles{order:3;width:100%;flex-wrap:nowrap}
   nav.roles button{flex:1;padding:6px 2px;font-size:14px}
@@ -332,25 +332,25 @@ a.btn.primary{color:var(--on-accent)}
 }
 </style>
 <script>
-/* Ajustes de apariencia (pestaña Ajustes). Se guardan en ESTE dispositivo
-   (localStorage del navegador), no en Supabase: son preferencias de
-   pantalla, no datos del centro. Van aquí, en <head>, para aplicarse antes
-   de pintar la página y que no se vea un parpadeo de colores. */
+/* Ajustes de apariencia (pestaña Ajustes).
+   Son de CADA CUENTA: se guardan en Supabase Auth, en el "user_metadata" del
+   usuario (un espacio para datos del propio usuario que trae cada cuenta;
+   no es ninguna tabla nuestra). Sin sesión se usan siempre los de fábrica.
+   Además se guarda una copia en el navegador mientras la sesión está abierta,
+   solo para pintar los colores bien desde el primer momento al recargar
+   (sin parpadeo). Al cerrar sesión, esa copia se borra. */
 const COLORES = {            // [color en modo claro, color vivo]
   verde: ['#1E6B47', '#7ED957'], azul: ['#1D5FA8', '#7DBBF7'], morado: ['#6B3FA0', '#C2A3F5'],
   naranja: ['#B4530F', '#F5A55A'], rosa: ['#A8326E', '#F49AC8'],
 };
 const AJUSTES_INICIALES = { tema: 'auto', color: 'verde', texto: 'normal', inicio: 'cliente', notif: false, antelacion: 60 };
-function leerAjustes() {
-  try { return { ...AJUSTES_INICIALES, ...JSON.parse(localStorage.getItem('ajustes') || '{}') }; }
-  catch { return { ...AJUSTES_INICIALES }; }
-}
-function guardarAjuste(clave, valor) {
-  const a = leerAjustes(); a[clave] = valor;
-  localStorage.setItem('ajustes', JSON.stringify(a)); aplicarAjustes();
-}
+const COPIA_LOCAL = 'ajustes-sesion';
+let AJ = { ...AJUSTES_INICIALES };            // ajustes en uso ahora mismo
+try { AJ = { ...AJ, ...JSON.parse(localStorage.getItem(COPIA_LOCAL) || '{}') }; } catch {}
+localStorage.removeItem('ajustes');           // (versión anterior: eran del dispositivo)
+const leerAjustes = () => AJ;
 function aplicarAjustes() {
-  const a = leerAjustes(), raiz = document.documentElement;
+  const a = AJ, raiz = document.documentElement;
   raiz.dataset.tema = a.tema; raiz.dataset.texto = a.texto;
   const oscuro = a.tema === 'oscuro' || (a.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   const [claro, vivo] = COLORES[a.color] || COLORES.verde;
@@ -527,12 +527,38 @@ async function cargarDatos() {
      - entrenador: tiene una fila en "entrenador" con su usuario_id;
      - recepción:  su cuenta lleva "rol": "admin" (migración 004).
    --------------------------------------------------------------------- */
-clienteSupabase.auth.onAuthStateChange((_evento, sesion) => {
+clienteSupabase.auth.onAuthStateChange((evento, sesion) => {
+  // Si sigue siendo la misma cuenta (se renovó la sesión o se guardaron los
+  // ajustes), basta con quedarse con la sesión nueva: no se recarga nada.
+  if (evento !== 'INITIAL_SESSION' && (U.sesion?.user.id ?? null) === (sesion?.user.id ?? null)) { U.sesion = sesion; return; }
   // setTimeout: Supabase recomienda no hacer consultas dentro de este aviso.
   setTimeout(() => actualizarSesion(sesion), 0);
 });
 
+// Ajustes de la cuenta: al entrar se cargan los suyos; sin sesión, los de fábrica.
+function cargarAjustesDe(sesion) {
+  AJ = { ...AJUSTES_INICIALES, ...(sesion?.user.user_metadata?.ajustes || {}) };
+  if (sesion) localStorage.setItem(COPIA_LOCAL, JSON.stringify(AJ));
+  else localStorage.removeItem(COPIA_LOCAL);
+  aplicarAjustes();
+}
+// Cambiar un ajuste: se ve al momento y se guarda en la cuenta medio segundo
+// después (si cambias varias cosas seguidas, se envían todas juntas).
+let esperaGuardar;
+function guardarAjuste(clave, valor) {
+  AJ = { ...AJ, [clave]: valor };
+  aplicarAjustes();
+  if (!U.sesion) return;
+  localStorage.setItem(COPIA_LOCAL, JSON.stringify(AJ));
+  clearTimeout(esperaGuardar);
+  esperaGuardar = setTimeout(async () => {
+    const { error } = await clienteSupabase.auth.updateUser({ data: { ajustes: AJ } });
+    if (error) toast('No se pudo guardar el ajuste en tu cuenta: ' + error.message, true);
+  }, 500);
+}
+
 async function actualizarSesion(sesion) {
+  cargarAjustesDe(sesion);
   U = { sesion, dniCliente: null, dniEntrenador: null, esAdmin: false };
   UI.cargando = true; render();
   if (sesion) {
@@ -720,8 +746,10 @@ const botonesCalendario = cl => `
   <a class="btn sm" href="${enlaceIcs(cl)}" download="clase-${cl.codigo_clase}.ics">＋ iPhone<span class="solo-pc">&nbsp;/ Outlook</span></a>`;
 
 // Foto de perfil: se recorta en cuadrado, se reduce a 192×192 y se guarda en
-// este dispositivo (localStorage). Para que se viera en todos tus
-// dispositivos habría que guardarla en Supabase Storage (otro paso).
+// este dispositivo (localStorage), con el id de la cuenta: cada cuenta tiene
+// la suya. No va en user_metadata porque es demasiado grande (viajaría en
+// cada petición). Para verla en todos tus dispositivos habría que guardarla
+// en Supabase Storage (otro paso, que necesita aprobación).
 const claveFoto = () => 'foto:' + (U.sesion?.user.id || '');
 const miFoto = () => localStorage.getItem(claveFoto());
 function avatar(px) {
@@ -754,14 +782,14 @@ function avisar(titulo, cuerpo) {
 function revisarRecordatorios() {
   const a = leerAjustes();
   if (!a.notif || !U.dniCliente || !('Notification' in window) || Notification.permission !== 'granted') return;
-  const avisadas = JSON.parse(localStorage.getItem('avisadas') || '[]');
+  const clave = 'avisadas:' + U.sesion.user.id, avisadas = JSON.parse(localStorage.getItem(clave) || '[]');
   misClases().filter(cl => { const falta = inicioDe(cl) - now();
     return cl.estado === 'programada' && falta > 0 && falta <= a.antelacion * 60e3 && !avisadas.includes(cl.codigo_clase); })
     .forEach(cl => {
       avisar(`${actDe(cl.codigo_actividad).nombre} a las ${cl.hora_inicio}`, `${mayus(fmtLarga(cl.fecha))} con ${entDe(cl.dni_entrenador).nombre}.`);
       avisadas.push(cl.codigo_clase);
     });
-  localStorage.setItem('avisadas', JSON.stringify(avisadas.slice(-50)));
+  localStorage.setItem(clave, JSON.stringify(avisadas.slice(-50)));
 }
 setInterval(revisarRecordatorios, 60e3);
 async function activarNotificaciones(activar) {
@@ -1234,7 +1262,7 @@ function vistaAjustes() {
       <div style="display:grid;gap:6px"><div class="acciones">
         <label class="btn sm" for="ajFoto" style="cursor:pointer">Cambiar foto</label><input type="file" id="ajFoto" accept="image/*" hidden>
         ${miFoto() ? '<button class="btn sm" data-quitar-foto>Quitar</button>' : ''}</div>
-        <span class="hint">Se guarda solo en este dispositivo.</span></div></div>
+        <span class="hint">La foto se guarda en este dispositivo, solo para tu cuenta.</span></div></div>
     ${c ? `<form class="f" id="fPerfil">
       <div class="fr2"><div class="fr"><label for="pfNom">Nombre</label><input id="pfNom" required value="${esc(c.nombre)}"></div>
         <div class="fr"><label for="pfApe">Apellidos</label><input id="pfApe" required value="${esc(c.apellidos)}"></div></div>
@@ -1266,7 +1294,7 @@ function vistaAjustes() {
       <div class="fr2"><div class="fr"><label for="clNueva">Nueva contraseña</label><input id="clNueva" type="password" minlength="6" required autocomplete="new-password"></div>
         <div class="fr"><label for="clRep">Repítela</label><input id="clRep" type="password" minlength="6" required autocomplete="new-password"></div></div>
       <div class="acciones fin"><button class="btn primary">Cambiar contraseña</button></div></form>` +
-    opcion('Borrar datos de este dispositivo', 'Quita tu foto y vuelve a los ajustes de fábrica. No toca tus reservas ni tus pagos.', `<button class="btn sm" data-borrar-local>Borrar</button>`) +
+    opcion('Restablecer ajustes', 'Vuelve a los colores y opciones de fábrica en tu cuenta. No toca tus reservas ni tus pagos.', `<button class="btn sm" data-borrar-local>Restablecer</button>`) +
     opcion('Cerrar sesión', 'Recomendado si usas un ordenador compartido.', `<button class="btn sm danger" data-salir>Cerrar sesión</button>`) +
     `<p class="hint" style="margin-top:8px">¿Quieres darte de baja? Pídelo en recepción.</p>`;
   return `
@@ -1386,7 +1414,7 @@ function render() {
     ? vistas.map(v => `<button type="button" data-vista="${v.id}" aria-pressed="${v.id === UI.vista}">${v.txt}</button>`).join('')
     : PANTALLAS.map(p => `<button type="button" data-pantalla="${p.id}" aria-pressed="${p.id === pantallaActual()}">${p.txt}</button>`).join('');
   document.getElementById('who').innerHTML = U.sesion
-    ? `<button class="perfil-btn" data-vista="ajustes" title="Ajustes">${avatar(32)}<span class="nombre">${esc(miNombre())}</span></button>`
+    ? `<button class="perfil-btn" data-vista="ajustes" title="Ajustes">${avatar(32)}<span class="nombre">${esc(miNombre())}</span></button><button class="btn sm" data-salir>Salir</button>`
     : `<button class="btn sm primary" data-iniciar>Iniciar sesión</button>`;
 
   const app = document.getElementById('app');
@@ -1441,11 +1469,11 @@ document.addEventListener('click', e => {
   else if ('quitarFoto' in d) { localStorage.removeItem(claveFoto()); render(); toast('Foto quitada.'); }
   else if ('probarNotif' in d) { if (!avisar('Así te avisaremos', 'Por ejemplo: Yoga a las 09:00 con Lucía.')) toast('Este navegador no deja mostrar el aviso aquí.', true); }
   else if ('borrarLocal' in d) {
-    confirmar('¿Borrar tu foto y tus ajustes de este dispositivo?', () => {
-      localStorage.removeItem('ajustes'); localStorage.removeItem('avisadas'); localStorage.removeItem(claveFoto());
-      aplicarAjustes(); render(); toast('Datos de este dispositivo borrados.');
+    confirmar('¿Volver a los ajustes de fábrica en tu cuenta?', () => {
+      Object.entries(AJUSTES_INICIALES).forEach(([k, v]) => guardarAjuste(k, v));
+      render(); toast('Ajustes restablecidos.');
     });
-    document.getElementById('mSi').textContent = 'Sí, borrar';
+    document.getElementById('mSi').textContent = 'Sí, restablecer';
   }
   else if (d.acceso) { UI.modoAcceso = d.acceso; render(); }
   else if (d.pantalla) irA(d.pantalla);
