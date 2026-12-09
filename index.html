@@ -125,11 +125,6 @@ th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white
 th{background:var(--soft);font-weight:700}
 tbody tr:last-child td{border-bottom:0}
 td{font-variant-numeric:tabular-nums}
-.pk{text-decoration:underline;text-underline-offset:3px}
-.fkc{color:var(--fk)}
-.ent-title{display:flex;align-items:center;gap:8px;margin:0 0 8px}
-.ent-chip{background:var(--entity);color:#1B1F1D;font-family:var(--display);font-weight:700;padding:2px 10px;font-size:17px}
-.rel-chip{background:var(--rel);color:#1B1F1D;font-family:var(--display);font-weight:700;padding:2px 10px;font-size:17px;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)}
 .rules{margin:0;padding-left:18px;display:grid;gap:4px}
 
 /* Portada (sin sesión) */
@@ -335,7 +330,6 @@ function vistasDisponibles() {
   if (U.dniEntrenador) v.push({ id: 'entrenador', txt: 'Entrenador' });
   if (U.esAdmin) v.push({ id: 'recepcion', txt: 'Recepción' });
   if (!v.length) v.push({ id: 'ficha', txt: 'Mi ficha' });
-  v.push({ id: 'datos', txt: 'Modelo de datos' });
   return v;
 }
 
@@ -732,34 +726,6 @@ function vistaRecepcion() {
   </section>`;
 }
 
-// Modelo de datos: las seis tablas tal como te las deja ver RLS.
-function vistaDatos() {
-  const tabla = (titulo, esRelacion, cols, filas) => `
-    <section class="panel"><div class="ent-title"><span class="${esRelacion ? 'rel-chip' : 'ent-chip'}">${titulo}</span><span class="muted small">${filas.length} filas visibles</span></div>
-    ${filas.length ? `<div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th class="${c.pk ? 'pk' : ''} ${c.fk ? 'fkc' : ''}">${c.t}${c.pk ? ' · PK' : ''}${c.fk ? ' · FK' : ''}</th>`).join('')}</tr></thead>
-    <tbody>${filas.map(f => `<tr>${cols.map(c => `<td class="${c.fk ? 'fkc' : ''}">${esc(c.v ? c.v(f) : f[c.k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
-      : '<p class="muted small">No puedes ver ninguna fila de esta tabla.</p>'}</section>`;
-  const sn = v => v === true ? 'sí' : v === false ? 'no' : '—';
-  return `
-  <section class="panel"><h2>Cómo se cumple el modelo E-R</h2>
-    <ul class="rules" style="margin-top:8px">
-      <li><b>actividad 1 : N clase</b> (programa). Cada clase guarda el código de su actividad.</li>
-      <li><b>entrenador 1 : N clase</b> (imparte). Cada clase guarda el DNI del entrenador que la propone.</li>
-      <li><b>cliente M : N clase</b> (reserva). La relación se convierte en tabla con clave compuesta (dni cliente, código clase) y sus propios atributos.</li>
-      <li><b>cliente 1 : N pago</b> (realiza). Un pago por cliente y mes; sin el pago de ese mes no se puede reservar.</li>
-      <li>Reglas (las comprueba la base de datos): máximo ${MAX_CLASES_MES} reservas confirmadas por cliente y mes, ${AFORO} plazas por clase, reservas hasta ${ANTELACION_H} horas antes, horario de ${HORARIO_TXT} y ningún solape en la sala.</li>
-      <li>Las contraseñas no están en estas tablas: las guarda Supabase Auth.</li>
-    </ul>
-    <p class="muted small" style="margin-top:10px">Ves solo las filas que te permiten las políticas RLS: un cliente ve sus datos, un entrenador los de sus clases y recepción todo. Las claves ajenas van en rojo, como en el diagrama.</p>
-  </section>
-  ${tabla('actividad', 0, [{ t: 'código actividad', k: 'codigo_actividad', pk: 1 }, { t: 'nombre', k: 'nombre' }, { t: 'descripción', k: 'descripcion' }, { t: 'duración', v: r => r.duracion + ' min' }, { t: 'nivel', k: 'nivel' }], D.actividades)}
-  ${tabla('entrenador', 0, [{ t: 'dni entrenador', k: 'dni_entrenador', pk: 1 }, { t: 'nombre', k: 'nombre' }, { t: 'apellidos', k: 'apellidos' }, { t: 'teléfono', k: 'telefono' }, { t: 'email', k: 'email' }, { t: 'especialidad', k: 'especialidad' }], D.entrenadores)}
-  ${tabla('clase', 0, [{ t: 'código clase', k: 'codigo_clase', pk: 1 }, { t: 'fecha', k: 'fecha' }, { t: 'hora inicio', k: 'hora_inicio' }, { t: 'hora fin', k: 'hora_fin' }, { t: 'estado', k: 'estado' }, { t: 'código actividad', k: 'codigo_actividad', fk: 1 }, { t: 'dni entrenador', k: 'dni_entrenador', fk: 1 }], D.clases)}
-  ${tabla('reserva', 1, [{ t: 'dni cliente', k: 'dni_cliente', pk: 1, fk: 1 }, { t: 'código clase', k: 'codigo_clase', pk: 1, fk: 1 }, { t: 'fecha de reserva', k: 'fecha_reserva' }, { t: 'hora de reserva', k: 'hora_reserva' }, { t: 'estado', k: 'estado' }, { t: 'asistencia', v: r => sn(r.asistencia) }], D.reservas)}
-  ${tabla('cliente', 0, [{ t: 'dni cliente', k: 'dni_cliente', pk: 1 }, { t: 'nombre', k: 'nombre' }, { t: 'apellidos', k: 'apellidos' }, { t: 'fecha de nacimiento', k: 'fecha_nacimiento' }, { t: 'teléfono', k: 'telefono' }, { t: 'email', k: 'email' }, { t: 'fecha de alta', k: 'fecha_alta' }], D.clientes)}
-  ${tabla('pago', 0, [{ t: 'código pago', k: 'codigo_pago', pk: 1 }, { t: 'fecha de pago', k: 'fecha_pago' }, { t: 'mes', k: 'mes' }, { t: 'año', k: 'anio' }, { t: 'importe', v: r => r.importe + ' €' }, { t: 'método de pago', k: 'metodo_pago' }, { t: 'dni cliente', k: 'dni_cliente', fk: 1 }], D.pagos)}`;
-}
-
 /* ---------------------------------------------------------------------
    4.10 · PINTAR LA PÁGINA
    --------------------------------------------------------------------- */
@@ -773,7 +739,7 @@ function render() {
 
   const app = document.getElementById('app');
   if (UI.cargando) { app.innerHTML = '<section class="panel"><p class="muted">Cargando…</p></section>'; return; }
-  const vistasHTML = { cliente: vistaCliente, entrenador: vistaEntrenador, recepcion: vistaRecepcion, ficha: vistaFicha, datos: vistaDatos };
+  const vistasHTML = { cliente: vistaCliente, entrenador: vistaEntrenador, recepcion: vistaRecepcion, ficha: vistaFicha };
   app.innerHTML = U.sesion ? vistasHTML[UI.vista]() : vistaPortada();
 
   // Al elegir actividad u hora, se calcula la hora de fin.
