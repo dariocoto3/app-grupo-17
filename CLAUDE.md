@@ -154,7 +154,8 @@ Pantallas de la web (todo en `index.html`):
 - Estética: limpia, al estilo de macOS (letra del sistema, grises suaves,
   tarjetas redondeadas con sombra ligera, colores del sistema de Apple; azul
   por defecto). La paleta está en las variables de `:root` y los retoques en
-  el bloque «ESTILO MAC» al final del CSS.
+  los bloques «ESTILO MAC» y «PROPORCIONES MAC» al final del CSS (escala de
+  letra 11·12·13·15·17 px y espacios en múltiplos de 4 px).
 - Idea de diseño: cada pantalla debe caber sin deslizar; si no cabe, mejor
   otra pestaña o una ventana que una página larga.
 
