@@ -4,36 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Centro de Entrenamiento · Reservas</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 
 <!-- =====================================================================
      PARTE 1 · ESTILOS (CSS)
-     Los colores salen del modelo E-R: amarillo = entidad, verde = relación,
-     rojo = clave ajena. Solo cambian el aspecto, no el funcionamiento.
+     Estética limpia al estilo de macOS: la letra del sistema (San Francisco
+     en Mac e iPhone), grises suaves, esquinas redondeadas, sombras ligeras y
+     los colores del sistema de Apple. Solo cambian el aspecto, no el
+     funcionamiento. Las variables de :root son la paleta; el bloque
+     "ESTILO MAC" del final ajusta los componentes.
      ===================================================================== -->
 <style>
 :root{
-  --bg:#F3F4F1; --surface:#FFFFFF; --ink:#1B1F1D; --muted:#5C655F; --line:#D9DDD7;
-  --entity:#FFDD57; --rel:#7ED957; --accent:#1E6B47; --on-accent:#FFFFFF;
-  --fk:#C93A2B; --ok:#1E7A45; --warn:#A8670F; --soft:#EEF1EC;
-  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
-  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:#F5F5F7; --surface:#FFFFFF; --ink:#1D1D1F; --muted:#6E6E73; --line:#E3E3E8;
+  --entity:#8E8E93; --rel:#007AFF; --accent:#007AFF; --on-accent:#FFFFFF;
+  --fk:#D70015; --ok:#248A3D; --warn:#B25000; --soft:#F0F0F3;
+  --sombra:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.05);
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,"Segoe UI",Roboto,sans-serif;
   color-scheme:light;
 }
 /* Modo oscuro: "auto" sigue al sistema; en Ajustes se puede forzar claro u oscuro. */
 @media (prefers-color-scheme: dark){
   :root:not([data-tema="claro"]){
-    --bg:#121514; --surface:#1B1F1D; --ink:#E9EDEA; --muted:#9AA39E; --line:#2D3330;
-    --entity:#E9C846; --rel:#7ED957; --accent:#7ED957; --on-accent:#0F1A12;
-    --fk:#FF7A68; --ok:#7ED957; --warn:#F0B44C; --soft:#232826; color-scheme:dark;
+    --bg:#1C1C1E; --surface:#2C2C2E; --ink:#F5F5F7; --muted:#98989D; --line:#3A3A3C;
+    --entity:#8E8E93; --rel:#0A84FF; --accent:#0A84FF; --on-accent:#FFFFFF;
+    --fk:#FF453A; --ok:#30D158; --warn:#FF9F0A; --soft:#3A3A3C; color-scheme:dark;
+    --sombra:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
   }
 }
 :root[data-tema="oscuro"]{
-    --bg:#121514; --surface:#1B1F1D; --ink:#E9EDEA; --muted:#9AA39E; --line:#2D3330;
-    --entity:#E9C846; --rel:#7ED957; --accent:#7ED957; --on-accent:#0F1A12;
-    --fk:#FF7A68; --ok:#7ED957; --warn:#F0B44C; --soft:#232826; color-scheme:dark;
+    --bg:#1C1C1E; --surface:#2C2C2E; --ink:#F5F5F7; --muted:#98989D; --line:#3A3A3C;
+    --entity:#8E8E93; --rel:#0A84FF; --accent:#0A84FF; --on-accent:#FFFFFF;
+    --fk:#FF453A; --ok:#30D158; --warn:#FF9F0A; --soft:#3A3A3C; color-scheme:dark;
+    --sombra:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
 }
 /* Texto grande (Ajustes): se amplía toda la página un 12 %. */
 :root[data-texto="grande"]{zoom:1.12}
@@ -373,6 +376,49 @@ tr.de-baja td{color:var(--muted)}
   .toast.show{animation:up .18s ease-out}
   @keyframes up{from{transform:translate(-50%,8px)}to{transform:translate(-50%,0)}}
 }
+
+/* =====================  ESTILO MAC  =====================
+   Retoques para que todo tenga el aspecto limpio de macOS. Van al final
+   para que manden sobre las reglas de arriba. */
+body{font-size:14px;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+h1,h2,h3{font-weight:600;letter-spacing:-.02em}
+h2{font-size:20px} h3{font-size:17px}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
+/* Barra de arriba translúcida, como las ventanas de macOS */
+header.top{background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+.logo{border-radius:9px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent));color:#fff;font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:0;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+/* Pestañas: control segmentado */
+nav.roles{background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:9px;padding:2px;gap:2px}
+nav.roles button{font-weight:500;color:var(--ink);padding:5px 14px;border-radius:7px;font-size:13px}
+nav.roles button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);font-weight:600}
+/* Tarjetas: esquinas redondeadas, sin borde marcado y sombra suave */
+.panel,.tile,.plan,.act-card{border:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:14px;box-shadow:var(--sombra)}
+.tile .v{font-weight:600;letter-spacing:-.02em}
+.plan{border-top-width:1px}
+.act-card{border-left-width:1px}
+/* Botones como los de macOS */
+.btn{border-radius:8px;font-weight:500;font-size:13px;border:1px solid var(--line);background:var(--surface);box-shadow:0 .5px 1px rgba(0,0,0,.06);transition:background .15s,filter .15s}
+.btn:hover{border-color:var(--line);background:var(--soft)}
+.btn.primary{background:var(--accent);border-color:transparent;color:var(--on-accent);font-weight:600;box-shadow:0 1px 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.btn.primary:hover{background:var(--accent);filter:brightness(1.08)}
+.btn:active{filter:brightness(.95)}
+/* Campos de formulario */
+input:not([type=radio]):not([type=checkbox]):not([type=range]),select,textarea{border-radius:8px !important;border:1px solid var(--line) !important;background:var(--surface) !important;transition:box-shadow .15s,border-color .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+/* Etiquetas, pastillas y avisos */
+.pill{border-radius:999px;font-weight:500}
+.avatar{background:linear-gradient(145deg,#A1A1A6,#6E6E73);color:#fff;font-weight:600}
+.titulo mark{background:none;color:var(--accent)}
+/* Ventanas emergentes con fondo difuminado */
+.modal-bg{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal{border-radius:16px;border:1px solid color-mix(in srgb,var(--line) 60%,transparent);box-shadow:0 24px 70px rgba(0,0,0,.28)}
+.plan .sello{background:var(--accent);color:#fff;font-weight:600}
+.det-t{font-size:26px;font-weight:600}
+/* Bloques del horario y del calendario: color suave del acento */
+.blk,.cc{border-radius:7px !important}
+.horario .cab.hoy,.celda.hoy{border-color:var(--accent)}
+.celda.hoy{box-shadow:inset 0 0 0 1px var(--accent)}
 </style>
 <script>
 /* Ajustes de apariencia (pestaña Ajustes).
@@ -382,11 +428,11 @@ tr.de-baja td{color:var(--muted)}
    Además se guarda una copia en el navegador mientras la sesión está abierta,
    solo para pintar los colores bien desde el primer momento al recargar
    (sin parpadeo). Al cerrar sesión, esa copia se borra. */
-const COLORES = {            // [color en modo claro, color vivo]
-  verde: ['#1E6B47', '#7ED957'], azul: ['#1D5FA8', '#7DBBF7'], morado: ['#6B3FA0', '#C2A3F5'],
-  naranja: ['#B4530F', '#F5A55A'], rosa: ['#A8326E', '#F49AC8'],
+const COLORES = {            // colores del sistema de Apple: [modo claro, modo oscuro]
+  azul: ['#007AFF', '#0A84FF'], verde: ['#248A3D', '#30D158'], morado: ['#8944AB', '#BF5AF2'],
+  naranja: ['#C93400', '#FF9F0A'], rosa: ['#D30F45', '#FF375F'],
 };
-const AJUSTES_INICIALES = { tema: 'auto', color: 'verde', texto: 'normal', inicio: 'cliente', notif: false, antelacion: 60 };
+const AJUSTES_INICIALES = { tema: 'auto', color: 'azul', texto: 'normal', inicio: 'cliente', notif: false, antelacion: 60 };
 const COPIA_LOCAL = 'ajustes-sesion';
 let AJ = { ...AJUSTES_INICIALES };            // ajustes en uso ahora mismo
 try { AJ = { ...AJ, ...JSON.parse(localStorage.getItem(COPIA_LOCAL) || '{}') }; } catch {}
@@ -396,9 +442,10 @@ function aplicarAjustes() {
   const a = AJ, raiz = document.documentElement;
   raiz.dataset.tema = a.tema; raiz.dataset.texto = a.texto;
   const oscuro = a.tema === 'oscuro' || (a.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  const [claro, vivo] = COLORES[a.color] || COLORES.verde;
-  raiz.style.setProperty('--accent', oscuro ? vivo : claro);
-  raiz.style.setProperty('--rel', vivo);
+  const [claro, vivo] = COLORES[a.color] || COLORES.azul;
+  const color = oscuro ? vivo : claro;
+  raiz.style.setProperty('--accent', color);
+  raiz.style.setProperty('--rel', color);
 }
 aplicarAjustes();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarAjustes);
