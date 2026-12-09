@@ -22,18 +22,26 @@
 begin;
 
 -- 1. ACTIVIDADES ---------------------------------------------------------------
+-- Las del centro. Cada entrenador puede dar cualquiera, aunque al principio
+-- cada uno tiene las suyas (ver las clases de abajo).
 insert into public.actividad (nombre, descripcion, duracion, nivel) values
-  ('Yoga',     'Posturas, respiración y relajación.',              60, 'principiante'),
-  ('Crossfit', 'Entrenamiento funcional de alta intensidad.',      50, 'avanzado'),
-  ('Spinning', 'Bicicleta estática con música.',                   45, 'intermedio'),
-  ('Pilates',  'Fuerza del abdomen y control del cuerpo.',         55, 'principiante'),
-  ('Boxeo',    'Técnica de golpeo, saco y trabajo de resistencia.', 60, 'intermedio');
+  ('Fuerza avanzada',          'Trabajo con cargas altas y técnica de los grandes levantamientos.', 60, 'avanzado'),
+  ('Fuerza general',           'Fuerza para todo el cuerpo, con progresión adaptada a cada uno.',   60, 'intermedio'),
+  ('Movilidad y core',         'Movilidad articular y abdomen profundo para moverte mejor.',        45, 'principiante'),
+  ('Readaptación de lesiones', 'Vuelta segura al entrenamiento después de una lesión.',             60, 'principiante'),
+  ('Fuerza para embarazadas',  'Fuerza suave y segura durante el embarazo.',                        45, 'principiante'),
+  ('Pilates',                  'Control, postura y fuerza del centro del cuerpo.',                  55, 'principiante'),
+  ('Yoga',                     'Posturas, respiración y relajación.',                               60, 'principiante');
 
 -- 2. ENTRENADORES --------------------------------------------------------------
+-- Los tres del grupo. En el proyecto real los dio de alta recepción con su
+-- email de verdad; aquí van con correos de ejemplo. "on conflict do nothing":
+-- si ya existen, no se tocan.
 insert into public.entrenador (dni_entrenador, nombre, apellidos, telefono, email, especialidad) values
-  ('00000001R', 'Lucía',  'Martín Gómez',   '600000001', 'lucia.martin@ejemplo.com',  'Yoga y pilates'),
-  ('00000002W', 'Javier', 'Ruiz Herrera',   '600000002', 'javier.ruiz@ejemplo.com',   'Crossfit y boxeo'),
-  ('00000003A', 'Marta',  'Sánchez Ortega', '600000003', 'marta.sanchez@ejemplo.com', 'Spinning');
+  ('00000000B', 'Nicolás', 'Barizo Riveira',   '600000001', 'nicolas@ejemplo.com', 'Fuerza'),
+  ('00000000W', 'Gonzalo', 'Alonso Rodríguez', '600000002', 'gonzalo@ejemplo.com', 'Movilidad y readaptación'),
+  ('00000000A', 'Darío',   'Coto Flórez',      '600000003', 'dario@ejemplo.com',   'Embarazo, pilates y yoga')
+on conflict do nothing;
 
 -- 3. CLIENTES ------------------------------------------------------------------
 insert into public.cliente (dni_cliente, nombre, apellidos, fecha_nacimiento, telefono, email, fecha_alta) values
@@ -45,30 +53,67 @@ insert into public.cliente (dni_cliente, nombre, apellidos, fecha_nacimiento, te
   ('10000006D', 'Hugo',   'Navarro Molina',  '2000-06-14', '610000006', 'hugo.navarro@ejemplo.com',  '2026-11-28');
 
 -- 4. CLASES --------------------------------------------------------------------
--- El código de la actividad se busca por su nombre, porque lo genera la base
--- de datos (no sabemos de antemano qué número le tocará).
-insert into public.clase (fecha, hora_inicio, hora_fin, estado, codigo_actividad, dni_entrenador)
-select v.fecha::date, v.inicio::time, v.fin::time, v.estado,
+-- Nicolás: fuerza avanzada y general · Gonzalo: movilidad y core, readaptación
+-- de lesiones · Darío: fuerza para embarazadas, pilates y yoga.
+-- La hora de fin se calcula con la duración de la actividad, y el código de
+-- la actividad se busca por su nombre (lo genera la base de datos).
+insert into public.clase (fecha, hora_inicio, hora_fin, codigo_actividad, dni_entrenador)
+select v.fecha::date, v.inicio::time, v.inicio::time + make_interval(mins => a.duracion),
        a.codigo_actividad, v.dni
 from (values
-  -- diciembre de 2026
-  ('2026-12-10', '09:00', '10:00', 'programada', 'Yoga',     '00000001R'),
-  ('2026-12-10', '18:00', '18:50', 'programada', 'Crossfit', '00000002W'),
-  ('2026-12-11', '19:00', '19:45', 'programada', 'Spinning', '00000003A'),
-  ('2026-12-11', '10:00', '10:55', 'programada', 'Pilates',  '00000001R'),
-  ('2026-12-14', '20:00', '21:00', 'programada', 'Boxeo',    '00000002W'),
-  ('2026-12-15', '09:00', '10:00', 'programada', 'Yoga',     '00000001R'),
-  ('2026-12-16', '19:00', '19:45', 'programada', 'Spinning', '00000003A'),
-  ('2026-12-17', '18:00', '18:50', 'cancelada',  'Crossfit', '00000002W'),
-  ('2026-12-18', '10:00', '10:55', 'programada', 'Pilates',  '00000001R'),
-  ('2026-12-21', '20:00', '21:00', 'programada', 'Boxeo',    '00000002W'),
-  ('2026-12-22', '19:00', '19:45', 'programada', 'Spinning', '00000003A'),
-  ('2026-12-23', '09:00', '10:00', 'programada', 'Yoga',     '00000001R'),
-  -- enero de 2027
-  ('2027-01-07', '18:00', '18:50', 'programada', 'Crossfit', '00000002W'),
-  ('2027-01-08', '09:00', '10:00', 'programada', 'Yoga',     '00000001R'),
-  ('2027-01-12', '19:00', '19:45', 'programada', 'Spinning', '00000003A')
-) as v(fecha, inicio, fin, estado, actividad, dni)
+('2026-12-10','11:00','Fuerza avanzada','00000000B'),
+('2026-12-10','17:00','Fuerza general','00000000B'),
+('2026-12-10','19:00','Movilidad y core','00000000W'),
+('2026-12-11','09:00','Readaptación de lesiones','00000000W'),
+('2026-12-11','11:00','Fuerza para embarazadas','00000000A'),
+('2026-12-11','17:00','Pilates','00000000A'),
+('2026-12-14','11:00','Yoga','00000000A'),
+('2026-12-14','17:00','Fuerza avanzada','00000000B'),
+('2026-12-14','19:00','Fuerza general','00000000B'),
+('2026-12-15','09:00','Movilidad y core','00000000W'),
+('2026-12-15','11:00','Readaptación de lesiones','00000000W'),
+('2026-12-15','17:00','Fuerza para embarazadas','00000000A'),
+('2026-12-16','11:00','Pilates','00000000A'),
+('2026-12-16','17:00','Yoga','00000000A'),
+('2026-12-16','19:00','Fuerza avanzada','00000000B'),
+('2026-12-17','09:00','Fuerza general','00000000B'),
+('2026-12-17','11:00','Movilidad y core','00000000W'),
+('2026-12-17','17:00','Readaptación de lesiones','00000000W'),
+('2026-12-18','11:00','Fuerza para embarazadas','00000000A'),
+('2026-12-18','17:00','Pilates','00000000A'),
+('2026-12-18','19:00','Yoga','00000000A'),
+('2026-12-21','09:00','Fuerza avanzada','00000000B'),
+('2026-12-21','11:00','Fuerza general','00000000B'),
+('2026-12-21','17:00','Movilidad y core','00000000W'),
+('2026-12-22','11:00','Readaptación de lesiones','00000000W'),
+('2026-12-22','17:00','Fuerza para embarazadas','00000000A'),
+('2026-12-22','19:00','Pilates','00000000A'),
+('2026-12-23','09:00','Yoga','00000000A'),
+('2026-12-23','11:00','Fuerza avanzada','00000000B'),
+('2026-12-23','17:00','Fuerza general','00000000B'),
+('2027-01-07','11:00','Movilidad y core','00000000W'),
+('2027-01-07','17:00','Readaptación de lesiones','00000000W'),
+('2027-01-07','19:00','Fuerza para embarazadas','00000000A'),
+('2027-01-08','09:00','Pilates','00000000A'),
+('2027-01-08','11:00','Yoga','00000000A'),
+('2027-01-08','17:00','Fuerza avanzada','00000000B'),
+('2027-01-11','11:00','Fuerza general','00000000B'),
+('2027-01-11','17:00','Movilidad y core','00000000W'),
+('2027-01-11','19:00','Readaptación de lesiones','00000000W'),
+('2027-01-12','09:00','Fuerza para embarazadas','00000000A'),
+('2027-01-12','11:00','Pilates','00000000A'),
+('2027-01-12','17:00','Yoga','00000000A'),
+('2027-01-13','11:00','Fuerza avanzada','00000000B'),
+('2027-01-13','17:00','Fuerza general','00000000B'),
+('2027-01-13','19:00','Movilidad y core','00000000W'),
+('2027-01-14','09:00','Readaptación de lesiones','00000000W'),
+('2027-01-14','11:00','Fuerza para embarazadas','00000000A'),
+('2027-01-14','17:00','Pilates','00000000A'),
+('2027-01-15','11:00','Yoga','00000000A'),
+('2027-01-15','17:00','Fuerza avanzada','00000000B'),
+('2027-01-15','19:00','Fuerza general','00000000B')
+
+) as v(fecha, inicio, actividad, dni)
 join public.actividad a on a.nombre = v.actividad;
 
 -- 5. PAGOS ---------------------------------------------------------------------
@@ -102,31 +147,27 @@ insert into public.reserva (dni_cliente, codigo_clase, estado, asistencia)
 select v.dni, c.codigo_clase, v.estado, false
 from (values
   -- Ana (estándar): 8 clases en diciembre, justo en el límite (una novena daría error).
-  ('10000001G', 'Yoga',     '2026-12-10', 'confirmada'),
-  ('10000001G', 'Crossfit', '2026-12-10', 'confirmada'),
-  ('10000001G', 'Spinning', '2026-12-11', 'confirmada'),
-  ('10000001G', 'Pilates',  '2026-12-11', 'confirmada'),
-  ('10000001G', 'Boxeo',    '2026-12-14', 'confirmada'),
-  ('10000001G', 'Yoga',     '2026-12-15', 'confirmada'),
-  ('10000001G', 'Spinning', '2026-12-16', 'confirmada'),
-  ('10000001G', 'Pilates',  '2026-12-18', 'confirmada'),
+  ('10000001G', 'Fuerza avanzada',          '2026-12-10', 'confirmada'),
+  ('10000001G', 'Fuerza general',           '2026-12-10', 'confirmada'),
+  ('10000001G', 'Pilates',                  '2026-12-11', 'confirmada'),
+  ('10000001G', 'Yoga',                     '2026-12-14', 'confirmada'),
+  ('10000001G', 'Movilidad y core',         '2026-12-15', 'confirmada'),
+  ('10000001G', 'Yoga',                     '2026-12-16', 'confirmada'),
+  ('10000001G', 'Fuerza general',           '2026-12-17', 'confirmada'),
+  ('10000001G', 'Pilates',                  '2026-12-18', 'confirmada'),
   -- Carlos
-  ('10000002M', 'Crossfit', '2026-12-10', 'confirmada'),
-  ('10000002M', 'Boxeo',    '2026-12-14', 'confirmada'),
-  ('10000002M', 'Boxeo',    '2026-12-21', 'confirmada'),
-  ('10000002M', 'Crossfit', '2027-01-07', 'confirmada'),
+  ('10000002M', 'Fuerza avanzada',          '2026-12-10', 'confirmada'),
+  ('10000002M', 'Fuerza avanzada',          '2026-12-14', 'confirmada'),
+  ('10000002M', 'Fuerza general',           '2026-12-21', 'confirmada'),
+  ('10000002M', 'Fuerza general',           '2027-01-11', 'confirmada'),
   -- Elena (una reserva cancelada por ella)
-  ('10000003Y', 'Yoga',     '2026-12-10', 'confirmada'),
-  ('10000003Y', 'Pilates',  '2026-12-11', 'cancelada'),
-  ('10000003Y', 'Yoga',     '2026-12-23', 'confirmada'),
-  ('10000003Y', 'Yoga',     '2027-01-08', 'confirmada'),
-  -- Sara
-  ('10000005P', 'Spinning', '2026-12-11', 'confirmada'),
-  ('10000005P', 'Spinning', '2026-12-16', 'confirmada'),
-  ('10000005P', 'Spinning', '2026-12-22', 'confirmada'),
-  -- Hugo
-  ('10000006D', 'Yoga',     '2026-12-15', 'confirmada'),
-  ('10000006D', 'Pilates',  '2026-12-18', 'confirmada')
+  ('10000003Y', 'Yoga',                     '2026-12-14', 'confirmada'),
+  ('10000003Y', 'Pilates',                  '2026-12-11', 'cancelada'),
+  ('10000003Y', 'Yoga',                     '2027-01-08', 'confirmada'),
+  -- Sara (básica: 4 clases al mes)
+  ('10000005P', 'Movilidad y core',         '2026-12-15', 'confirmada'),
+  ('10000005P', 'Readaptación de lesiones', '2026-12-17', 'confirmada'),
+  ('10000005P', 'Movilidad y core',         '2026-12-21', 'confirmada')
 ) as v(dni, actividad, fecha, estado)
 join public.actividad a on a.nombre = v.actividad
 join public.clase c on c.codigo_actividad = a.codigo_actividad and c.fecha = v.fecha::date;
