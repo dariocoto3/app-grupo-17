@@ -256,6 +256,10 @@ a.btn.primary{color:var(--on-accent)}
 
 /* ===== Cliente · Pagos ===== */
 .pagos-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:20px;align-items:start}
+.kpis.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.li.imp{grid-template-columns:auto 1fr auto auto}
+@media (max-width:860px){.kpis.tres{grid-template-columns:repeat(2,minmax(0,1fr))}.li.imp{grid-template-columns:auto 1fr auto}}
+.prop-layout{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
 @media (max-width:860px){.pagos-layout{grid-template-columns:1fr}}
 .meses{display:grid;gap:10px}
 .mesc{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface);display:grid;gap:4px;text-align:left;cursor:pointer;width:100%}
@@ -480,7 +484,7 @@ const reservaCerrada = cl => inicioDe(cl) - now() < ANTELACION_H * 3600e3;
    --------------------------------------------------------------------- */
 let D = { actividades: [], suscripciones: [], entrenadores: [], clientes: [], clases: [], reservas: [], pagos: [], ocupadas: {} };
 let U = { sesion: null, dniCliente: null, dniEntrenador: null, esAdmin: false };
-const UI = { mesStats: 0, busca: '', filtroCli: 'todos', pagCli: 0, filtroEnt: 'activos', pagEnt: 0, vista: null, mesPago: 0, semana: 0, abierta: null, verTodas: false, modoAcceso: 'entrar', cargando: true,
+const UI = { mesStats: 0, busca: '', filtroCli: 'todos', pagCli: 0, filtroEnt: 'activos', pagEnt: 0, vista: null, mesPago: 0, semana: 0, modoAcceso: 'entrar', cargando: true,
   semanaH: 0,          // Mi horario: 0 = esta semana, -1 = la anterior, 1 = la siguiente…
   mesRes: 0,           // Reservar: 0 = este mes, 1 = el siguiente…
   filtro: null,        // Reservar: actividad elegida (null = todas)
@@ -635,7 +639,7 @@ function vistasDisponibles() {
   if (!U.sesion) return [];
   const v = [];
   if (U.dniCliente) v.push({ id: 'cliente', txt: 'Mi horario' }, { id: 'reservar', txt: 'Reservar' }, { id: 'pagos', txt: 'Pagos' });
-  if (U.dniEntrenador) v.push({ id: 'entrenador', txt: 'Entrenador' });
+  if (U.dniEntrenador) v.push({ id: 'entrenador', txt: 'Mis clases' }, { id: 'eproponer', txt: 'Proponer clase' }, { id: 'eimpartidas', txt: 'Impartidas' });
   if (U.esAdmin) v.push({ id: 'recepcion', txt: 'Resumen' }, { id: 'rclientes', txt: 'Clientes' },
     { id: 'rentrenadores', txt: 'Entrenadores' }, { id: 'ractividades', txt: 'Actividades' });
   if (!v.length) v.push({ id: 'ficha', txt: 'Mi ficha' });
@@ -1080,25 +1084,6 @@ function vistaCliente() {
   const usadas = clasesMes(dni, y, m), susc = suscMes(dni, y, m), max = susc?.max_clases_mes ?? 0;
   const mias = misClases();
   const prox = mias.filter(cl => cl.estado === 'programada' && inicioDe(cl) > T).sort((a, b) => inicioDe(a) - inicioDe(b))[0];
-  const M = addDays(mondayOf(T), UI.semanaH * 7), dias = [...Array(5)].map((_, i) => iso(addDays(M, i))), fin = addDays(M, 4);
-  const deLaSemana = mias.filter(cl => cl.fecha >= dias[0] && cl.fecha <= dias[4]);
-  const etiqueta = UI.semanaH === 0 ? 'Esta semana' : UI.semanaH === 1 ? 'La semana que viene' : UI.semanaH === -1 ? 'La semana pasada'
-    : UI.semanaH > 0 ? `Dentro de ${UI.semanaH} semanas` : `Hace ${-UI.semanaH} semanas`;
-
-  // Una franja (mañana o tarde): líneas de cada hora y mis clases colocadas a su altura.
-  const PX_MIN = pxMin();
-  const franja = (ini, finF) => {
-    const alto = (toMin(finF) - toMin(ini)) * PX_MIN;
-    const horas = [];
-    for (let h = toMin(ini); h < toMin(finF); h += 60) horas.push(`<span class="hl" style="top:${(h - toMin(ini)) * PX_MIN}px">${fromMin(h)}</span>`);
-    return `<div class="franja horas" style="height:${alto}px">${horas.join('')}</div>` + dias.map(d => `
-      <div class="franja" style="height:${alto}px;--hora:${60 * PX_MIN}px">${deLaSemana
-        .filter(cl => cl.fecha === d && toMin(cl.hora_inicio) >= toMin(ini) && toMin(cl.hora_inicio) < toMin(finF))
-        .map(cl => { const est = cl.estado !== 'programada' ? 'cancel' : inicioDe(cl) <= T ? 'pasada' : '';
-          return `<button class="blk ${est}" data-ver-clase="${cl.codigo_clase}" style="top:${(toMin(cl.hora_inicio) - toMin(ini)) * PX_MIN}px;height:${(toMin(cl.hora_fin) - toMin(cl.hora_inicio)) * PX_MIN - 2}px"
-            title="${esc(actDe(cl.codigo_actividad).nombre)} · ${cl.hora_inicio}–${cl.hora_fin}"><b>${esc(actDe(cl.codigo_actividad).nombre)}</b><span>${cl.hora_inicio}–${cl.hora_fin}${est === 'cancel' ? ' · cancelada' : ''}</span></button>`; }).join('')}</div>`).join('');
-  };
-
   return `${avisoBaja()}
   <section class="resumen">
     <div class="tile">
@@ -1119,9 +1104,38 @@ function vistaCliente() {
     </div>
   </section>
 
+  ${horarioSemanal({
+    clases: mias, saludo: `Hola, ${c.nombre}`, nota: 'solo tus clases reservadas', abrir: 'data-ver-clase',
+    vacio: `No tienes clases esta semana. <button class="btn sm primary" data-vista="reservar">Reservar clases</button>`,
+  })}`;
+}
+
+// Horario de lunes a viernes (mañana y tarde) con unas clases colocadas a su
+// hora. Lo usan "Mi horario" (cliente) y "Mis clases" (entrenador).
+//   clases: las clases que se dibujan · abrir: atributo del botón de cada clase
+//   extra(cl): texto que se añade a la hora (por ejemplo "3/6 plazas")
+function horarioSemanal({ clases, saludo, nota, abrir, vacio, extra = () => '' }) {
+  const T = now(), PX_MIN = pxMin();
+  const M = addDays(mondayOf(T), UI.semanaH * 7), dias = [...Array(5)].map((_, i) => iso(addDays(M, i))), fin = addDays(M, 4);
+  const deLaSemana = clases.filter(cl => cl.fecha >= dias[0] && cl.fecha <= dias[4]);
+  const etiqueta = UI.semanaH === 0 ? 'Esta semana' : UI.semanaH === 1 ? 'La semana que viene' : UI.semanaH === -1 ? 'La semana pasada'
+    : UI.semanaH > 0 ? `Dentro de ${UI.semanaH} semanas` : `Hace ${-UI.semanaH} semanas`;
+  // Una franja (mañana o tarde): líneas de cada hora y las clases colocadas a su altura.
+  const franja = (ini, finF) => {
+    const alto = (toMin(finF) - toMin(ini)) * PX_MIN;
+    const horas = [];
+    for (let h = toMin(ini); h < toMin(finF); h += 60) horas.push(`<span class="hl" style="top:${(h - toMin(ini)) * PX_MIN}px">${fromMin(h)}</span>`);
+    return `<div class="franja horas" style="height:${alto}px">${horas.join('')}</div>` + dias.map(d => `
+      <div class="franja" style="height:${alto}px;--hora:${60 * PX_MIN}px">${deLaSemana
+        .filter(cl => cl.fecha === d && toMin(cl.hora_inicio) >= toMin(ini) && toMin(cl.hora_inicio) < toMin(finF))
+        .map(cl => { const est = cl.estado !== 'programada' ? 'cancel' : inicioDe(cl) <= T ? 'pasada' : '';
+          return `<button class="blk ${est}" ${abrir}="${cl.codigo_clase}" style="top:${(toMin(cl.hora_inicio) - toMin(ini)) * PX_MIN}px;height:${(toMin(cl.hora_fin) - toMin(cl.hora_inicio)) * PX_MIN - 2}px"
+            title="${esc(actDe(cl.codigo_actividad).nombre)} · ${cl.hora_inicio}–${cl.hora_fin}"><b>${esc(actDe(cl.codigo_actividad).nombre)}</b><span>${cl.hora_inicio}–${cl.hora_fin}${est === 'cancel' ? ' · cancelada' : extra(cl)}</span></button>`; }).join('')}</div>`).join('');
+  };
+  return `
   <section class="panel">
     <div class="panel-head fila">
-      <div><h2><span class="solo-pc">Hola, ${esc(c.nombre)} · </span>${etiqueta}</h2><span class="muted small solo-pc">${M.getDate()} de ${MESES[M.getMonth()]} al ${fin.getDate()} de ${MESES[fin.getMonth()]} · solo tus clases reservadas</span></div>
+      <div><h2><span class="solo-pc">${esc(saludo)} · </span>${etiqueta}</h2><span class="muted small solo-pc">${M.getDate()} de ${MESES[M.getMonth()]} al ${fin.getDate()} de ${MESES[fin.getMonth()]} · ${nota}</span></div>
       <div class="weeknav"><button class="btn sm" data-semana-h="-1" aria-label="Semana anterior">←</button>
         <button class="btn sm" data-semana-h="0" ${UI.semanaH === 0 ? 'disabled' : ''}>Hoy</button>
         <button class="btn sm" data-semana-h="1" aria-label="Semana siguiente">→</button></div>
@@ -1132,7 +1146,7 @@ function vistaCliente() {
       ${franja(...FRANJAS[0])}
       <div class="mediodia">12:00 – 16:00 · cerrado</div>
       ${franja(...FRANJAS[1])}
-      ${deLaSemana.length ? '' : `<div class="vacio">No tienes clases esta semana. <button class="btn sm primary" data-vista="reservar">Reservar clases</button></div>`}
+      ${deLaSemana.length ? '' : `<div class="vacio">${vacio}</div>`}
     </div>
   </section>`;
 }
@@ -1325,7 +1339,15 @@ function vistaAjustes() {
       <div class="fr2"><div class="fr"><label>DNI</label><input value="${esc(c.dni_cliente)}" disabled></div>
         <div class="fr"><label>Cliente desde</label><input value="${fmtCorta(c.fecha_alta)}" disabled></div></div>
       <div class="acciones fin"><button class="btn primary">Guardar cambios</button></div>
-    </form>` : '<p class="muted">Tus datos personales los gestiona recepción.</p>'}`;
+    </form>` : U.dniEntrenador ? (() => { const e = entDe(U.dniEntrenador); return `<form class="f" id="fPerfilEnt">
+      <div class="fr2"><div class="fr"><label for="peNom">Nombre</label><input id="peNom" required value="${esc(e.nombre)}"></div>
+        <div class="fr"><label for="peApe">Apellidos</label><input id="peApe" required value="${esc(e.apellidos)}"></div></div>
+      <div class="fr2"><div class="fr"><label for="peTel">Teléfono</label><input id="peTel" type="tel" value="${esc(e.telefono || '')}"></div>
+        <div class="fr"><label for="peEsp">Especialidad</label><input id="peEsp" value="${esc(e.especialidad || '')}" placeholder="Yoga y pilates"></div></div>
+      <div class="fr2"><div class="fr"><label>DNI</label><input value="${esc(e.dni_entrenador)}" disabled></div>
+        <div class="fr"><label>Email</label><input value="${esc(e.email)}" disabled></div></div>
+      <div class="acciones fin"><button class="btn primary">Guardar cambios</button></div>
+    </form>`; })() : '<p class="muted">Tus datos personales los gestiona recepción.</p>'}`;
   else if (sec === 'apariencia') cuerpo =
     opcion('Tema', 'Automático sigue el modo claro u oscuro de tu móvil u ordenador.', elegir('tema', [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']])) +
     opcion('Color', 'El color de los botones y de tus clases reservadas.', `<div class="colores" role="group">${Object.entries(COLORES).map(([n, [claro, vivo]]) =>
@@ -1359,57 +1381,133 @@ function vistaAjustes() {
 }
 
 // Entrenador.
+// ===== ENTRENADOR: Mis clases, Proponer clase, Impartidas =====
+const misClasesEnt = () => D.clases.filter(c => c.dni_entrenador === U.dniEntrenador).sort((a, b) => inicioDe(a) - inicioDe(b));
+const avisoBajaEnt = () => { const b = entDe(U.dniEntrenador).fecha_baja;
+  return b ? `<p class="estado mal">Estás <b>de baja</b> desde el ${fmtCorta(b)}: no puedes proponer clases. Habla con recepción.</p>` : ''; };
+
+// 1 · MIS CLASES: horario de la semana con las clases que imparto.
 function vistaEntrenador() {
-  const e = entDe(U.dniEntrenador), T = now();
-  const mias = D.clases.filter(c => c.dni_entrenador === e.dni_entrenador).sort((a, b) => inicioDe(a) - inicioDe(b));
-  const prox = mias.filter(c => inicioDe(c) > T), pasadas = mias.filter(c => inicioDe(c) <= T).reverse();
-  const proxProg = prox.filter(c => c.estado === 'programada');
-  let mn = addDays(T, 1); while (!esLaborable(iso(mn))) mn = addDays(mn, 1);
-  const marcadas = D.reservas.filter(r => r.estado === 'confirmada' && pasadas.some(c => c.codigo_clase === r.codigo_clase && c.estado === 'programada'));
-
-  const fila = cl => {
-    const a = actDe(cl.codigo_actividad), rs = reservasConf(cl.codigo_clase), abierta = UI.abierta === cl.codigo_clase, empezada = inicioDe(cl) <= T;
-    return `<div class="li">${insignia(cl.fecha)}
-      <div><b>${esc(a.nombre)}</b> ${cl.estado === 'cancelada' ? '<span class="pill bad">Cancelada</span>' : `<span class="pill ${rs.length >= AFORO ? 'full' : ''} num">${rs.length}/${AFORO}</span>`}
-        <div class="small muted">Clase ${cl.codigo_clase} · ${fmtLarga(cl.fecha)} · ${cl.hora_inicio}–${cl.hora_fin}</div></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-        ${cl.estado === 'programada' ? `<button class="btn sm" data-abrir="${cl.codigo_clase}" aria-expanded="${abierta}">${empezada ? 'Asistencia' : 'Apuntados'}</button>` : ''}
-        ${cl.estado === 'programada' && !empezada ? `<button class="btn sm danger" data-cancelar-clase="${cl.codigo_clase}">Cancelar</button>` : ''}
-      </div>
-      ${abierta ? `<div class="att">${rs.length ? rs.map(r => { const c = cliDe(r.dni_cliente) || { nombre: r.dni_cliente, apellidos: '' };
-        return `<div class="att-row"><span>${esc(c.nombre)} ${esc(c.apellidos)} <span class="muted small">· reservó el ${fmtCorta(r.fecha_reserva)} a las ${r.hora_reserva}</span></span>
-        ${empezada ? `<span class="seg" role="group" aria-label="Asistencia de ${esc(c.nombre)}">
-          <button class="si" aria-pressed="${r.asistencia === true}" data-asistencia="si" data-dni="${esc(r.dni_cliente)}" data-clase="${cl.codigo_clase}">Sí</button>
-          <button class="no" aria-pressed="${r.asistencia === false}" data-asistencia="no" data-dni="${esc(r.dni_cliente)}" data-clase="${cl.codigo_clase}">No</button></span>` : ''}</div>`;
-      }).join('') : '<span class="muted small">Nadie apuntado todavía.</span>'}</div>` : ''}
-    </div>`;
-  };
-
-  return `
-  <section class="tiles">
-    <div class="tile"><span class="k">Entrenador</span><span class="v">${esc(e.nombre)} ${esc(e.apellidos)}</span><span class="small muted">${esc(e.especialidad || '')}</span></div>
-    <div class="tile"><span class="k">Clases próximas</span><span class="v num">${proxProg.length}</span><span class="small muted">${proxProg.reduce((s, c) => s + ocupadas(c.codigo_clase), 0)} plazas reservadas en total</span></div>
-    <div class="tile"><span class="k">Asistencia en clases pasadas</span><span class="v num">${marcadas.length ? Math.round(100 * marcadas.filter(r => r.asistencia).length / marcadas.length) + ' %' : '—'}</span><span class="small muted">De ${marcadas.length} reservas</span></div>
+  const e = entDe(U.dniEntrenador), T = now(), y = T.getFullYear(), m = T.getMonth() + 1;
+  const mias = misClasesEnt(), prog = mias.filter(c => c.estado === 'programada');
+  const proximas = prog.filter(c => inicioDe(c) > T), prox = proximas[0];
+  const delMes = prog.filter(c => enMes(c.fecha, y, m)), plazasMes = delMes.reduce((t, c) => t + ocupadas(c.codigo_clase), 0);
+  const huecos = delMes.length * AFORO, pct = huecos ? Math.round(plazasMes / huecos * 100) : 0;
+  return `${avisoBajaEnt()}
+  <section class="resumen">
+    <div class="tile">
+      <span class="k">Tus clases de ${MESES[m - 1]}</span>
+      <div class="cuenta num"><b>${delMes.length}</b><span>clases · ${delMes.filter(c => inicioDe(c) > T).length} por dar</span></div>
+      <div class="barra" style="grid-template-columns:${pct}fr ${100 - pct}fr" role="img" aria-label="Ocupación ${pct} %"><span class="on" ${pct ? '' : 'hidden'}></span><span ${pct === 100 ? 'hidden' : ''}></span></div>
+      <span class="small muted">${plazasMes} de ${huecos} plazas reservadas · ocupación ${pct} %</span>
+    </div>
+    <div class="tile">
+      <span class="k">Tu próxima clase</span>
+      ${prox ? `<div class="proxima">${insignia(prox.fecha)}
+          <span class="v">${esc(actDe(prox.codigo_actividad).nombre)} <span class="pill ok">${textoFalta(prox)}</span></span>
+          <span class="small">${mayus(fmtLarga(prox.fecha))} · ${prox.hora_inicio}–${prox.hora_fin} · <b>${ocupadas(prox.codigo_clase)}/${AFORO}</b> apuntados</span></div>
+        <div class="acciones">${botonesCalendario(prox)}<button class="btn sm" data-ver-mia="${prox.codigo_clase}">Ver apuntados</button></div>`
+      : `<span class="v">Ninguna</span><div><button class="btn primary sm" data-vista="eproponer">Proponer una clase</button></div>`}
+    </div>
   </section>
-  <section class="grid2">
+  ${horarioSemanal({
+    clases: mias, saludo: `Hola, ${e.nombre}`, nota: 'las clases que impartes', abrir: 'data-ver-mia',
+    extra: cl => ` · ${ocupadas(cl.codigo_clase)}/${AFORO}`,
+    vacio: `No tienes clases esta semana. <button class="btn sm primary" data-vista="eproponer">Proponer una clase</button>`,
+  })}`;
+}
+
+// Ficha de una de mis clases: quién se ha apuntado, y cancelarla o pasar lista.
+function modalClaseEnt(cod) {
+  const cl = claseDe(cod), a = actDe(cl.codigo_actividad), rs = reservasConf(cod), T = now();
+  const empezada = inicioDe(cl) <= T, cancelada = cl.estado !== 'programada';
+  abrirModal(`
+    <div><span class="pill">${esc(mayus(a.nivel))}</span> ${cancelada ? '<span class="pill bad">Cancelada</span>' : ''}</div>
+    <h3 class="det-t">${esc(a.nombre)}</h3>
+    <dl class="det">
+      <dt>Cuándo</dt><dd>${mayus(fmtLarga(cl.fecha))}<br><b class="num">${cl.hora_inicio}–${cl.hora_fin}</b></dd>
+      <dt>Plazas</dt><dd><div class="asientos" aria-hidden="true">${[...Array(AFORO)].map((_, i) => `<span class="${i < rs.length ? 'on' : ''}"></span>`).join('')}</div>
+        <span class="small">${rs.length} de ${AFORO} apuntados</span></dd>
+      <dt>Apuntados</dt><dd>${rs.length ? rs.map(r => { const c = cliDe(r.dni_cliente); return `${esc(c ? c.nombre + ' ' + c.apellidos : r.dni_cliente)}`; }).join('<br>') : '<span class="muted">Nadie todavía.</span>'}</dd>
+    </dl>
+    ${cancelada ? '' : empezada
+      ? `<div class="acciones fin"><button class="btn primary" data-pasar-lista="${cod}">Pasar lista</button></div>`
+      : `<div class="acciones">${botonesCalendario(cl)}</div>
+         <div class="acciones fin"><button class="btn danger" data-cancelar-clase="${cod}">Cancelar esta clase</button></div>`}`);
+}
+
+// 2 · PROPONER CLASE: formulario y, al lado, cómo está la sala ese día.
+function vistaEProponer() {
+  const T = now();
+  let mn = addDays(T, 1); while (!esLaborable(iso(mn))) mn = addDays(mn, 1);
+  UI.prop = UI.prop || { act: D.actividades[0]?.codigo_actividad, fecha: iso(mn), hora: '10:00' };
+  const P = UI.prop, act = actDe(P.act), fin = P.hora ? fromMin(toMin(P.hora) + act.duracion) : '';
+  const delDia = D.clases.filter(c => c.fecha === P.fecha && c.estado === 'programada').sort((a, b) => toMin(a.hora_inicio) - toMin(b.hora_inicio));
+  // Aviso al momento si algo no cuadra (la base de datos lo vuelve a comprobar al publicar).
+  let aviso = '';
+  if (P.fecha && !esLaborable(P.fecha)) aviso = 'Ese día es fin de semana: el centro abre de lunes a viernes.';
+  else if (P.hora && !dentroHorario(P.hora, fin)) aviso = `De ${P.hora} a ${fin} queda fuera del horario (${HORARIO_TXT}).`;
+  else { const ch = delDia.find(c => toMin(P.hora) < toMin(c.hora_fin) && toMin(c.hora_inicio) < toMin(fin));
+    if (ch) aviso = `Se solapa con ${actDe(ch.codigo_actividad).nombre} (${ch.hora_inicio}–${ch.hora_fin}). Hay una sola sala.`; }
+  return `${avisoBajaEnt()}
+  <section class="pagos-layout prop-layout">
     <div class="panel"><div class="panel-head"><h2>Proponer clase</h2></div>
       ${D.actividades.length ? `<form class="f" id="fClase">
-        <div class="fr"><label for="cAct">Actividad</label><select id="cAct" name="act">${D.actividades.map(a => `<option value="${a.codigo_actividad}">${esc(a.nombre)} · ${a.duracion} min · ${esc(mayus(a.nivel))}</option>`).join('')}</select></div>
-        <div class="fr2"><div class="fr"><label for="cFecha">Fecha</label><input type="date" id="cFecha" name="fecha" min="${iso(T)}" value="${iso(mn)}"></div>
-          <div class="fr"><label for="cHora">Hora de inicio</label><input type="time" id="cHora" name="hora" step="900" value="10:00"></div></div>
-        <div class="hint" id="cFin"></div>
+        <div class="fr"><label for="cAct">Actividad</label><select id="cAct" name="act">${D.actividades.map(a => `<option value="${a.codigo_actividad}" ${a.codigo_actividad === P.act ? 'selected' : ''}>${esc(a.nombre)} · ${a.duracion} min · ${esc(mayus(a.nivel))}</option>`).join('')}</select></div>
+        <div class="fr2"><div class="fr"><label for="cFecha">Fecha</label><input type="date" id="cFecha" name="fecha" min="${iso(T)}" value="${P.fecha}"></div>
+          <div class="fr"><label for="cHora">Hora de inicio</label><input type="time" id="cHora" name="hora" step="900" value="${P.hora}"></div></div>
+        ${aviso ? `<p class="estado mal">${esc(aviso)}</p>` : P.hora ? `<p class="estado ok">✓ ${mayus(fmtLarga(P.fecha))}, de <b>${P.hora}</b> a <b>${fin}</b> (${act.duracion} min). La sala está libre.</p>` : ''}
         <button class="btn primary">Publicar clase</button>
-        <p class="hint">Horario del centro: ${HORARIO_TXT}. Hay una sola sala: no se pueden solapar clases. Cada clase admite ${AFORO} personas.</p>
-      </form>` : '<p class="muted">Primero tiene que haber alguna actividad.</p>'}
-      <details style="margin-top:14px"><summary class="small" style="cursor:pointer;font-weight:700">Nueva actividad</summary>${formActividad()}</details>
+      </form>` : '<p class="muted">Primero tiene que haber alguna actividad: créala aquí debajo.</p>'}
+      <details style="margin-top:14px" ${D.actividades.length ? '' : 'open'}><summary class="small" style="cursor:pointer;font-weight:700">＋ Nueva actividad (si no está en la lista)</summary>${formActividad()}</details>
     </div>
-    <div class="panel"><div class="panel-head"><h2>Mis próximas clases</h2></div>
-      <div class="list">${prox.length ? prox.slice(0, UI.verTodas ? 999 : 5).map(fila).join('') + (prox.length > 5 ? `<div class="li" style="grid-template-columns:1fr"><button class="btn sm" data-ver-todas>${UI.verTodas ? 'Ver menos' : `Ver las ${prox.length}`}</button></div>` : '') : '<p class="muted">No tienes clases programadas.</p>'}</div>
+    <div class="panel"><div class="panel-head"><h2>La sala el ${P.fecha ? fmtLarga(P.fecha) : '—'}</h2></div>
+      ${delDia.length ? `<div class="hoy-lista">${delDia.map(c => `<div class="fila"><span class="num"><b>${c.hora_inicio}–${c.hora_fin}</b></span>
+        <span>${esc(actDe(c.codigo_actividad).nombre)} <span class="small muted">· ${esc(entDe(c.dni_entrenador).nombre)}</span></span>
+        ${c.dni_entrenador === U.dniEntrenador ? pastilla('Tuya', 'ok') : pastilla('Ocupada')}</div>`).join('')}</div>`
+        : '<p class="muted">La sala está libre todo el día.</p>'}
+      <p class="hint" style="margin-top:12px">Horario: ${HORARIO_TXT}. Una sola sala, ${AFORO} personas por clase. Los clientes pueden reservar hasta ${ANTELACION_H} horas antes.</p>
     </div>
-  </section>
-  <section class="panel"><div class="panel-head"><h2>Clases impartidas</h2><span class="muted small">Marca quién vino</span></div>
-    <div class="list">${pasadas.length ? pasadas.slice(0, 5).map(fila).join('') : '<p class="muted">Aún no has impartido clases.</p>'}</div>
   </section>`;
+}
+
+// 3 · IMPARTIDAS: clases que ya he dado, asistencia y (pronto) valoraciones.
+const porPaginaImp = () => matchMedia('(max-width:600px)').matches ? 3 : 6;
+function vistaEImpartidas() {
+  const T = now(), y = T.getFullYear(), m = T.getMonth() + 1;
+  const dadas = misClasesEnt().filter(c => c.estado === 'programada' && inicioDe(c) <= T).reverse();
+  const asistencia = cl => { const rs = reservasConf(cl.codigo_clase); return { total: rs.length, vinieron: rs.filter(r => r.asistencia === true).length }; };
+  const todas = dadas.map(asistencia), apuntados = todas.reduce((t, x) => t + x.total, 0), vinieron = todas.reduce((t, x) => t + x.vinieron, 0);
+  const paginas = Math.max(1, Math.ceil(dadas.length / porPaginaImp())); UI.pagImp = Math.min(UI.pagImp || 0, paginas - 1);
+  return `
+  <section class="kpis tres">
+    <div class="tile"><span class="k">Clases impartidas</span><span class="v num">${dadas.length}</span><span class="small muted">${dadas.filter(c => enMes(c.fecha, y, m)).length} en ${MESES[m - 1]}</span></div>
+    <div class="tile"><span class="k">Asistencia</span><span class="v num">${apuntados ? Math.round(vinieron / apuntados * 100) + ' %' : '—'}</span><span class="small muted">${vinieron} de ${apuntados} apuntados vinieron</span></div>
+    <div class="tile solo-pc"><span class="k">Valoración media</span><span class="v"><span class="estrellas" style="font-size:26px">★★★★★</span></span><span class="small muted">Las valoraciones de los clientes llegarán pronto</span></div>
+  </section>
+  <section class="panel"><div class="panel-head"><h2>Clases impartidas</h2><span class="muted small">Pulsa «Pasar lista» para marcar quién vino</span></div>
+    <div class="list">${dadas.length ? dadas.slice(UI.pagImp * porPaginaImp(), (UI.pagImp + 1) * porPaginaImp()).map(cl => { const x = asistencia(cl);
+      return `<div class="li imp">${insignia(cl.fecha)}
+        <div><b>${esc(actDe(cl.codigo_actividad).nombre)}</b><div class="small muted">${fmtLarga(cl.fecha)} · ${cl.hora_inicio}–${cl.hora_fin} · ${x.total ? `vinieron ${x.vinieron} de ${x.total}` : 'nadie apuntado'}</div></div>
+        <span class="estrellas solo-pc" title="Valoraciones: próximamente" aria-label="Valoraciones: próximamente">★★★★★</span>
+        <button class="btn sm" data-pasar-lista="${cl.codigo_clase}" ${x.total ? '' : 'disabled'}>Pasar lista</button></div>`; }).join('')
+      : '<p class="muted">Aún no has impartido clases.</p>'}</div>
+    ${paginas > 1 ? `<div class="paginas"><span>Página ${UI.pagImp + 1} de ${paginas}</span>
+      <button class="btn sm" data-pag-imp="-1" ${UI.pagImp <= 0 ? 'disabled' : ''} aria-label="Página anterior">←</button>
+      <button class="btn sm" data-pag-imp="1" ${UI.pagImp >= paginas - 1 ? 'disabled' : ''} aria-label="Página siguiente">→</button></div>` : ''}
+  </section>`;
+}
+// Pasar lista (ventana): Sí / No por cada apuntado.
+function modalAsistencia(cod) {
+  const cl = claseDe(cod), rs = reservasConf(cod);
+  abrirModal(`<h3 class="det-t">Pasar lista</h3>
+    <p class="muted">${esc(actDe(cl.codigo_actividad).nombre)} · ${fmtLarga(cl.fecha)} · ${cl.hora_inicio}</p>
+    <div class="att" style="background:none;padding:0">${rs.map(r => { const c = cliDe(r.dni_cliente) || { nombre: r.dni_cliente, apellidos: '' };
+      return `<div class="att-row"><span>${esc(c.nombre)} ${esc(c.apellidos)}</span>
+        <span class="seg" role="group" aria-label="¿Vino ${esc(c.nombre)}?">
+          <button class="si" aria-pressed="${r.asistencia === true}" data-asistencia="si" data-dni="${esc(r.dni_cliente)}" data-clase="${cod}">Vino</button>
+          <button class="no" aria-pressed="${r.asistencia === false}" data-asistencia="no" data-dni="${esc(r.dni_cliente)}" data-clase="${cod}">No vino</button></span></div>`; }).join('')}</div>
+    <div class="acciones fin"><button class="btn primary" data-cerrar>Hecho</button></div>`);
 }
 
 function formActividad() {
@@ -1648,7 +1746,7 @@ function render() {
 
   const app = document.getElementById('app');
   if (UI.cargando) { app.innerHTML = '<section class="panel"><p class="muted">Cargando…</p></section>'; return; }
-  const vistasHTML = { rclientes: vistaRClientes, rentrenadores: vistaREntrenadores, ractividades: vistaRActividades, cliente: vistaCliente, reservar: vistaReservar, pagos: vistaPagos, ajustes: vistaAjustes,
+  const vistasHTML = { eproponer: vistaEProponer, eimpartidas: vistaEImpartidas, rclientes: vistaRClientes, rentrenadores: vistaREntrenadores, ractividades: vistaRActividades, cliente: vistaCliente, reservar: vistaReservar, pagos: vistaPagos, ajustes: vistaAjustes,
     entrenador: vistaEntrenador, recepcion: vistaRecepcion, ficha: vistaFicha };
   app.innerHTML = U.sesion ? vistasHTML[UI.vista]() : vistaPublica();
 
@@ -1660,13 +1758,6 @@ function render() {
     fp.addEventListener('change', precio); precio();
   }
 
-  // Al elegir actividad u hora, se calcula la hora de fin.
-  const fc = document.getElementById('fClase');
-  if (fc) {
-    const calcular = () => { const a = actDe(Number(fc.act.value)), h = fc.hora.value;
-      document.getElementById('cFin').textContent = h ? `Termina a las ${fromMin(toMin(h) + a.duracion)} (${a.duracion} min).` : ''; };
-    fc.act.onchange = calcular; fc.hora.oninput = calcular; calcular();
-  }
 }
 
 /* ---------------------------------------------------------------------
@@ -1678,14 +1769,17 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   // Los botones de acción de una ventana la cierran (luego sale el aviso).
-  if (b.closest('#modal') && (d.reservar || d.cancelar || d.vista)) cerrarModal();
+  if (b.closest('#modal') && (d.reservar || d.cancelar || d.vista || d.cancelarClase)) cerrarModal();
   if (d.vista) {
-    UI.vista = d.vista; UI.abierta = null;
+    UI.vista = d.vista;
     // En Pagos se abre directamente el primer mes que falte por pagar.
     if (d.vista === 'pagos') UI.mesPago = Math.max(0, mesesPagables().findIndex(o => !pagoMes(U.dniCliente, o.y, o.m)));
     render(); window.scrollTo(0, 0);
   }
   else if (d.verClase) modalClase(Number(d.verClase));
+  else if (d.verMia) modalClaseEnt(Number(d.verMia));
+  else if (d.pasarLista) modalAsistencia(Number(d.pasarLista));
+  else if (d.pagImp) { UI.pagImp = Math.max(0, (UI.pagImp || 0) + Number(d.pagImp)); render(); }
   else if (d.mesStats !== undefined) { UI.mesStats = d.mesStats === '0' ? 0 : Math.min(1, Math.max(-11, UI.mesStats + Number(d.mesStats))); render(); }
   else if ('verPendientes' in d) { UI.vista = 'rclientes'; UI.filtroCli = 'pendientes'; UI.busca = ''; UI.pagCli = 0; render(); }
   else if (d.filtroCli) { UI.filtroCli = d.filtroCli; UI.pagCli = 0; render(); }
@@ -1727,11 +1821,17 @@ document.addEventListener('click', e => {
   else if (d.reservar) reservar(Number(d.reservar));
   else if (d.cancelar) cancelarReserva(Number(d.cancelar));
   else if (d.cancelarClase) cancelarClase(Number(d.cancelarClase));
-  else if (d.abrir) { UI.abierta = UI.abierta === Number(d.abrir) ? null : Number(d.abrir); render(); }
-  else if (d.asistencia) marcarAsistencia(d.dni, Number(d.clase), d.asistencia === 'si');
-  else if ('verTodas' in d) { UI.verTodas = !UI.verTodas; render(); }
+  else if (d.asistencia) marcarAsistencia(d.dni, Number(d.clase), d.asistencia === 'si').then(() => modalAsistencia(Number(d.clase)));
   else if (d.pagar) modalPago(d.pagar);
   else if (d.mesPago) { UI.mesPago = Number(d.mesPago); render(); }
+});
+
+// Proponer clase: al cambiar actividad, fecha u hora se repinta (hora de fin,
+// cómo está la sala ese día y si hay algún problema).
+document.addEventListener('change', e => {
+  if (!['cAct', 'cFecha', 'cHora'].includes(e.target.id)) return;
+  UI.prop = { act: Number(document.getElementById('cAct').value), fecha: document.getElementById('cFecha').value, hora: document.getElementById('cHora').value };
+  const id = e.target.id; render(); document.getElementById(id)?.focus();
 });
 
 // Buscador de clientes: filtra mientras se escribe sin perder el cursor.
@@ -1777,6 +1877,11 @@ document.addEventListener('submit', async e => {
     return guardar(clienteSupabase.from('cliente').update({
       nombre: v('pfNom'), apellidos: v('pfApe'), telefono: nulo(v('pfTel')), fecha_nacimiento: nulo(v('pfFn')),
     }).eq('dni_cliente', U.dniCliente), 'Datos guardados.', 'cliente');
+  }
+  if (f.id === 'fPerfilEnt') {
+    return guardar(clienteSupabase.from('entrenador').update({
+      nombre: v('peNom'), apellidos: v('peApe'), telefono: nulo(v('peTel')), especialidad: nulo(v('peEsp')),
+    }).eq('dni_entrenador', U.dniEntrenador), 'Datos guardados.', 'entrenador');
   }
   if (f.id === 'fClave') {
     const nueva = document.getElementById('clNueva').value;
