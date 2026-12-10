@@ -601,8 +601,8 @@ nav.roles .corto{display:none}
     padding:16px 12px;background:color-mix(in srgb,var(--soft) 70%,var(--bg));border-right:1px solid var(--line);overflow-y:auto}
   body.con-sesion main{margin:0 0 0 232px;max-width:none;padding:20px 28px 24px}
   body.con-sesion .sin-lateral{display:none}   /* el saludo ya sale arriba */
-  body.con-sesion .saludo{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-  .saludo-dcha{display:flex;align-items:baseline;gap:12px}
+  body.con-sesion .saludo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .saludo-dcha{display:grid;justify-items:end;gap:2px}   /* la hora, debajo de la fecha */
   .reloj{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
   .saludo h2{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
   .lat-marca{display:flex;align-items:center;gap:8px;padding:0 6px}
