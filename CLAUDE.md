@@ -6,7 +6,7 @@ Aplicación web para un **centro de entrenamiento**:
 
 - Los **clientes** pagan cada mes una **suscripción** que decide cuántas
   clases pueden reservar ese mes: **básica** (4 clases, 30 €), **estándar**
-  (8 clases, 60 €) o **premium** (12 clases, 90 €). Pagan desde la propia app
+  (8 clases, 55 €) o **premium** (12 clases, 80 €). Pagan desde la propia app
   (pestaña **Pagos**; es un pago simulado).
 - Los **entrenadores** proponen **clases** (con fecha y hora) de distintas
   **actividades**. Las del centro: fuerza avanzada y fuerza general (Nicolás
@@ -101,7 +101,9 @@ Reglas de negocio implementadas en la base de datos:
   puede pagar a su nombre, y solo el mes actual o el siguiente; recepción
   puede registrar cualquier mes.
 - Los tipos y precios de las suscripciones solo se cambian desde el panel de
-  Supabase.
+  Supabase. Precios actuales: 30 €, 55 € y 80 € (cambiados en diciembre de 2026;
+  la migración 007 los creó con 30, 60 y 90 €). Los pagos ya hechos conservan
+  el importe que se pagó.
 
 Estas reglas están en los triggers `comprobar_reserva`, `comprobar_clase` y
 `pago_preparar` (migraciones `006_reglas_del_centro` y `007_suscripciones`). La web también las conoce (constantes al
