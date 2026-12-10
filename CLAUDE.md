@@ -145,7 +145,7 @@ Pantallas de la web (todo en `index.html`):
   pendientes de definir). En Ajustes › Perfil edita su ficha.
 - Recepción: **Resumen** (estadísticas del mes), **Clientes** (tabla con
   buscador; alta, baja, pago y edición), **Entrenadores** (fichas; alta, baja
-  y edición) y **Actividades**. Sus Ajustes solo tienen Apariencia.
+  y edición) y **Actividades** (lista de actividades y botón «＋ Nueva actividad» que despliega el formulario). Sus Ajustes solo tienen Apariencia.
 - **Ajustes** (para todos): tema claro u oscuro, color, tamaño del texto,
   pantalla al entrar, recordatorios y foto de perfil. Son **de cada cuenta**:
   se guardan en Supabase Auth, en el `user_metadata` del usuario (con
