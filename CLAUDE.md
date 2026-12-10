@@ -165,7 +165,7 @@ Pantallas de la web (todo en `index.html`):
   es una **barra lateral** a la izquierda, como en las apps de Mac: arriba el
   centro, las pantallas agrupadas por papel (Cliente, Entrenador, Recepción) y
   abajo Ajustes y la cuenta con «Salir». Encima de cada pantalla sale un
-  saludo con la fecha (`barraLateral()`, `saludo()` y bloque «VISTA LATERAL»
+  saludo con la fecha y un reloj con la hora de Madrid (`barraLateral()`, `saludo()` y bloque «VISTA LATERAL»
   del CSS). Sin sesión, la web pública sigue con el menú arriba.
 - En el móvil (bloque «MÓVIL CÓMODO» del CSS): las pestañas van en una barra
   flotante abajo, con icono y nombre corto (`ICONO`, `CORTO`); las ventanas
