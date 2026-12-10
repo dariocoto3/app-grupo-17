@@ -342,6 +342,13 @@ tr.de-baja td{color:var(--muted)}
 .cifras span{font-size:11px;color:var(--muted)}
 .acts-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .act-card{border:1px solid var(--line);border-left:5px solid var(--entity);border-radius:8px;padding:10px 12px;display:grid;gap:4px;align-content:start}
+.nueva-act{border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:color-mix(in srgb,var(--accent) 5%,var(--surface));border-radius:12px;padding:12px 16px;margin-bottom:12px;display:grid;gap:4px;animation:aparecer .18s ease-out}
+.nueva-act .fila{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nueva-act .f{display:grid;grid-template-columns:2fr 3fr 1fr 1.3fr auto;gap:12px;align-items:end}
+.nueva-act .fr2{display:contents}
+/* En el móvil, mientras se rellena el formulario, la lista se esconde para no tener que deslizar. */
+@media (max-width:600px){.nueva-act+.acts-lista{display:none}}
+@media (max-width:860px){.nueva-act .f{grid-template-columns:1fr 1fr}.nueva-act .f>.fr:nth-child(-n+2),.nueva-act .f>.btn{grid-column:1/-1}}
 .act-card .fila{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 
 /* Móvil: cabecera compacta (nombre y foto arriba, pestañas debajo a todo el ancho). */
@@ -2020,18 +2027,26 @@ function vistaREntrenadores() {
 // 4 · ACTIVIDADES: las que hay y el formulario para crear una nueva.
 function vistaRActividades() {
   const T = now(), y = T.getFullYear(), m = T.getMonth() + 1;
+  // Arriba la lista de actividades; el formulario de «Nueva actividad» solo
+  // se despliega al pulsar el botón (UI.nuevaAct), para no cargar la pantalla.
+  const desplegable = UI.nuevaAct ? `
+      <div class="nueva-act">
+        <div class="fila"><b>Nueva actividad</b><button class="btn sm" data-nueva-act>Cerrar</button></div>
+        <p class="hint">Los entrenadores también pueden crear actividades al proponer sus clases. Aquí recepción puede añadir otras.</p>
+        ${formActividad()}
+      </div>` : '';
   return `
-  <section class="pagos-layout" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
-    <div class="panel"><div class="panel-head"><h2>Actividades</h2><span class="muted small">${D.actividades.length} en total</span></div>
-      <div class="acts-lista">${D.actividades.map(a => {
-        const cl = D.clases.filter(c => c.codigo_actividad === a.codigo_actividad && c.estado === 'programada' && enMes(c.fecha, y, m));
-        const res = D.reservas.filter(r => r.estado === 'confirmada' && cl.some(c => c.codigo_clase === r.codigo_clase)).length;
-        return `<div class="act-card"><div class="fila"><b>${esc(a.nombre)}</b><span class="pill">${esc(mayus(a.nivel))}</span></div>
-          <span class="small muted">${a.duracion} min${a.descripcion ? ' · ' + esc(a.descripcion) : ''}</span>
-          <span class="small">${cl.length} clases y ${res} reservas en ${MESES[m - 1]}</span></div>`; }).join('') || '<p class="muted">Aún no hay actividades.</p>'}</div></div>
-    <div class="panel"><div class="panel-head"><h2>Nueva actividad</h2></div>
-      <p class="hint">Los entrenadores también pueden crear actividades al programar sus clases. Aquí recepción puede añadir otras.</p>
-      ${formActividad()}</div>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Actividades</h2><span class="muted small">${D.actividades.length} en total · clases y reservas de ${MESES[m - 1]}</span></div>
+      ${UI.nuevaAct ? '' : '<button class="btn primary sm" data-nueva-act>＋ Nueva actividad</button>'}</div>
+    ${desplegable}
+    <div class="acts-lista">${D.actividades.map(a => {
+      const cl = D.clases.filter(c => c.codigo_actividad === a.codigo_actividad && c.estado === 'programada' && enMes(c.fecha, y, m));
+      const res = D.reservas.filter(r => r.estado === 'confirmada' && cl.some(c => c.codigo_clase === r.codigo_clase)).length;
+      return `<div class="act-card"><div class="fila"><b>${esc(a.nombre)}</b><span class="pill">${esc(mayus(a.nivel))}</span></div>
+        <span class="small muted">${a.duracion} min${a.descripcion ? ' · ' + esc(a.descripcion) : ''}</span>
+        <span class="small">${cl.length} ${cl.length === 1 ? 'clase' : 'clases'} · ${res} ${res === 1 ? 'reserva' : 'reservas'}</span></div>`; }).join('')
+      || vacio('ractividades', 'Aún no hay actividades', 'Pulsa «＋ Nueva actividad» para añadir la primera.')}</div>
   </section>`;
 }
 
@@ -2081,6 +2096,7 @@ document.addEventListener('click', e => {
     if (d.vista === 'pagos') UI.mesPago = Math.max(0, mesesPagables().findIndex(o => !pagoMes(U.dniCliente, o.y, o.m)));
     render(); window.scrollTo(0, 0);
   }
+  else if (d.nuevaAct !== undefined) { UI.nuevaAct = !UI.nuevaAct; render(); if (UI.nuevaAct) document.getElementById('aNom')?.focus(); }
   else if (d.verClase) modalClase(Number(d.verClase));
   else if (d.verMia) modalClaseEnt(Number(d.verMia));
   else if (d.pasarLista) modalAsistencia(Number(d.pasarLista));
@@ -2196,9 +2212,10 @@ document.addEventListener('submit', async e => {
     f.reset(); return toast('Contraseña cambiada.');
   }
   if (f.id === 'fAct') {
+    // Si se guarda bien, el desplegable de recepción se cierra solo.
     return guardar(clienteSupabase.from('actividad').insert({
       nombre: v('aNom'), descripcion: nulo(v('aDes')), duracion: Number(v('aDur')), nivel: v('aNiv'),
-    }), `Actividad «${v('aNom')}» creada. Ya se puede programar.`, 'actividad');
+    }).then(r => { if (!r.error) UI.nuevaAct = false; return r; }), `Actividad «${v('aNom')}» creada. Ya se puede programar.`, 'actividad');
   }
 });
 
