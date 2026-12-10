@@ -161,6 +161,12 @@ Pantallas de la web (todo en `index.html`):
   letra 11·12·13·15·17 px y espacios en múltiplos de 4 px).
 - Idea de diseño: cada pantalla debe caber sin deslizar; si no cabe, mejor
   otra pestaña o una ventana que una página larga.
+- En el ordenador (desde 1024 px de ancho) y con la sesión iniciada, el menú
+  es una **barra lateral** a la izquierda, como en las apps de Mac: arriba el
+  centro, las pantallas agrupadas por papel (Cliente, Entrenador, Recepción) y
+  abajo Ajustes y la cuenta con «Salir». Encima de cada pantalla sale un
+  saludo con la fecha (`barraLateral()`, `saludo()` y bloque «VISTA LATERAL»
+  del CSS). Sin sesión, la web pública sigue con el menú arriba.
 - En el móvil (bloque «MÓVIL CÓMODO» del CSS): las pestañas van en una barra
   flotante abajo, con icono y nombre corto (`ICONO`, `CORTO`); las ventanas
   salen desde abajo como una hoja; el horario semanal se ve como agenda por

@@ -589,6 +589,38 @@ nav.roles .corto{display:none}
   .btn{min-height:36px} .btn.sm{min-height:32px}
 }
 @media (prefers-reduced-motion:reduce){.modal-bg.show .modal{animation:none}}
+
+/* =====================  VISTA LATERAL (ordenador)  =====================
+   Con la sesión iniciada y una pantalla ancha, el menú pasa a una barra a
+   la izquierda, como Finder o Notas en el Mac (idea sacada del vídeo).
+   En pantallas estrechas se sigue usando la barra de arriba / de abajo. */
+.lateral,.saludo{display:none}
+@media (min-width:1024px){
+  body.con-sesion header.top{display:none}
+  body.con-sesion .lateral{display:flex;flex-direction:column;gap:16px;position:fixed;inset:0 auto 0 0;width:232px;z-index:6;
+    padding:16px 12px;background:color-mix(in srgb,var(--soft) 70%,var(--bg));border-right:1px solid var(--line);overflow-y:auto}
+  body.con-sesion main{margin:0 0 0 232px;max-width:none;padding:20px 28px 24px}
+  body.con-sesion .sin-lateral{display:none}   /* el saludo ya sale arriba */
+  body.con-sesion .saludo{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .saludo h2{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
+  .lat-marca{display:flex;align-items:center;gap:8px;padding:0 6px}
+  .lat-marca .logo{width:28px;height:28px;font-size:12px;border-radius:8px}
+  .lat-marca b{display:block;font-size:13px;font-weight:600;line-height:1.2}
+  .lat-marca small{color:var(--muted);font-size:11px}
+  .lat-nav{display:grid;gap:12px;align-content:start;flex:1}
+  .lat-grupo{display:grid;gap:2px}
+  .lat-titulo{font-size:11px;font-weight:600;color:var(--muted);padding:0 8px 4px}
+  .lateral button[data-vista]{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;cursor:pointer;
+    padding:6px 8px;border-radius:7px;font:inherit;font-size:13px;color:var(--ink);text-align:left}
+  .lateral button[data-vista] svg{width:16px;height:16px;flex:none;color:var(--accent)}
+  .lateral button[data-vista]:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .lateral button[aria-current="page"]{background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:600}
+  .lat-pie{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+  .lat-cuenta{display:flex;align-items:center;gap:8px;padding:0 4px}
+  .lat-cuenta>div{flex:1;min-width:0}
+  .lat-cuenta b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lat-cuenta small{display:block;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
 </style>
 <script>
 /* Ajustes de apariencia (pestaña Ajustes).
@@ -636,6 +668,8 @@ matchMedia('(max-width:600px)').addEventListener('change', () => window.render &
     <div class="who" id="who"></div>
   </div>
 </header>
+<!-- Barra lateral: solo en el ordenador y con la sesión iniciada (ver «VISTA LATERAL» en el CSS). -->
+<aside class="lateral" id="lateral" aria-label="Menú"></aside>
 <main id="app"><section class="panel"><p class="muted">Cargando…</p></section></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal-bg" id="modalBg"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
@@ -885,12 +919,13 @@ const botonPestana = (attr, id, txt, activa) =>
 function vistasDisponibles() {
   if (!U.sesion) return [];
   const v = [];
-  if (U.dniCliente) v.push({ id: 'cliente', txt: 'Mi horario' }, { id: 'reservar', txt: 'Reservar' }, { id: 'pagos', txt: 'Pagos' });
-  if (U.dniEntrenador) v.push({ id: 'entrenador', txt: 'Mis clases' }, { id: 'eproponer', txt: 'Proponer clase' }, { id: 'eimpartidas', txt: 'Impartidas' });
-  if (U.esAdmin) v.push({ id: 'recepcion', txt: 'Resumen' }, { id: 'rclientes', txt: 'Clientes' },
-    { id: 'rentrenadores', txt: 'Entrenadores' }, { id: 'ractividades', txt: 'Actividades' });
-  if (!v.length) v.push({ id: 'ficha', txt: 'Mi ficha' });
-  v.push({ id: 'ajustes', txt: 'Ajustes' });   // para todos
+  // «grupo» es el título de la sección en la barra lateral del ordenador.
+  if (U.dniCliente) v.push({ id: 'cliente', txt: 'Mi horario', grupo: 'Cliente' }, { id: 'reservar', txt: 'Reservar', grupo: 'Cliente' }, { id: 'pagos', txt: 'Pagos', grupo: 'Cliente' });
+  if (U.dniEntrenador) v.push({ id: 'entrenador', txt: 'Mis clases', grupo: 'Entrenador' }, { id: 'eproponer', txt: 'Proponer clase', grupo: 'Entrenador' }, { id: 'eimpartidas', txt: 'Impartidas', grupo: 'Entrenador' });
+  if (U.esAdmin) v.push({ id: 'recepcion', txt: 'Resumen', grupo: 'Recepción' }, { id: 'rclientes', txt: 'Clientes', grupo: 'Recepción' },
+    { id: 'rentrenadores', txt: 'Entrenadores', grupo: 'Recepción' }, { id: 'ractividades', txt: 'Actividades', grupo: 'Recepción' });
+  if (!v.length) v.push({ id: 'ficha', txt: 'Mi ficha', grupo: 'Mi cuenta' });
+  v.push({ id: 'ajustes', txt: 'Ajustes' });   // para todos (en la lateral va abajo del todo)
   return v;
 }
 
@@ -1399,7 +1434,7 @@ function horarioSemanal(op) {
   return `
   <section class="panel">
     <div class="panel-head fila">
-      <div><h2><span class="solo-pc">${esc(saludo)} · </span>${etiqueta}</h2><span class="muted small solo-pc">${M.getDate()} de ${MESES[M.getMonth()]} al ${fin.getDate()} de ${MESES[fin.getMonth()]} · ${nota}</span></div>
+      <div><h2><span class="solo-pc sin-lateral">${esc(saludo)} · </span>${etiqueta}</h2><span class="muted small solo-pc">${M.getDate()} de ${MESES[M.getMonth()]} al ${fin.getDate()} de ${MESES[fin.getMonth()]} · ${nota}</span></div>
       <div class="weeknav"><button class="btn sm" data-semana-h="-1" aria-label="Semana anterior">←</button>
         <button class="btn sm" data-semana-h="0" ${UI.semanaH === 0 ? 'disabled' : ''}>Hoy</button>
         <button class="btn sm" data-semana-h="1" aria-label="Semana siguiente">→</button></div>
@@ -2050,6 +2085,34 @@ function vistaRActividades() {
   </section>`;
 }
 
+// Barra lateral del ordenador, como en las apps de Mac: arriba el centro,
+// en medio las pantallas agrupadas por papel y abajo Ajustes y la cuenta.
+function barraLateral(vistas) {
+  const enlace = v => `<button type="button" data-vista="${v.id}" aria-current="${v.id === UI.vista ? 'page' : 'false'}">${ICONO[v.id] || ''}<span>${esc(v.txt)}</span></button>`;
+  const grupos = [...new Set(vistas.filter(v => v.grupo).map(v => v.grupo))];
+  const papeles = [U.dniCliente && 'Cliente', U.dniEntrenador && 'Entrenador', U.esAdmin && 'Recepción'].filter(Boolean).join(' · ');
+  return `
+    <div class="lat-marca"><div class="logo" aria-hidden="true">CE</div><div><b>Centro de Entrenamiento</b><small>1 sala · ${AFORO} plazas</small></div></div>
+    <nav class="lat-nav">${grupos.map(g => `
+      <div class="lat-grupo"><span class="lat-titulo">${esc(g)}</span>${vistas.filter(v => v.grupo === g).map(enlace).join('')}</div>`).join('')}
+    </nav>
+    <div class="lat-pie">
+      ${enlace(vistas.find(v => v.id === 'ajustes'))}
+      <div class="lat-cuenta">${avatar(32)}<div><b>${esc(miNombre())}</b><small>${esc(papeles || 'Mi cuenta')}</small></div>
+        <button class="btn sm" data-salir title="Cerrar sesión">Salir</button></div>
+    </div>`;
+}
+
+// Saludo de arriba en el ordenador («Buenos días, Ana» y la fecha de hoy).
+function saludo() {
+  const T = now(), h = T.getHours();
+  const hola = h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
+  // Si la cuenta es solo de recepción, miNombre() es «Recepción»: entonces sin nombre.
+  const nombre = miNombre() === 'Recepción' ? '' : (miNombre() || '').split(' ')[0];
+  const fecha = T.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `<div class="saludo"><h2>${esc(hola)}${nombre ? ', ' + esc(nombre) : ''}</h2><span class="muted small">${esc(mayus(fecha))}</span></div>`;
+}
+
 /* ---------------------------------------------------------------------
    4.10 · PINTAR LA PÁGINA
    --------------------------------------------------------------------- */
@@ -2064,11 +2127,15 @@ function render() {
     ? `<button class="perfil-btn" data-vista="ajustes" title="Ajustes">${avatar(32)}<span class="nombre">${esc(miNombre())}</span></button><button class="btn sm" data-salir>Salir</button>`
     : `<button class="btn sm primary" data-iniciar>Iniciar sesión</button>`;
 
+  // Barra lateral (solo se ve en el ordenador con sesión; el CSS decide cuándo).
+  document.body.classList.toggle('con-sesion', !!U.sesion);
+  document.getElementById('lateral').innerHTML = U.sesion ? barraLateral(vistas) : '';
+
   const app = document.getElementById('app');
   if (UI.cargando) { app.innerHTML = '<section class="panel"><p class="muted">Cargando…</p></section>'; return; }
   const vistasHTML = { eproponer: vistaEProponer, eimpartidas: vistaEImpartidas, rclientes: vistaRClientes, rentrenadores: vistaREntrenadores, ractividades: vistaRActividades, cliente: vistaCliente, reservar: vistaReservar, pagos: vistaPagos, ajustes: vistaAjustes,
     entrenador: vistaEntrenador, recepcion: vistaRecepcion, ficha: vistaFicha };
-  app.innerHTML = U.sesion ? vistasHTML[UI.vista]() : vistaPublica();
+  app.innerHTML = U.sesion ? saludo() + vistasHTML[UI.vista]() : vistaPublica();
 
   // En Pagos, el botón dice cuánto se va a pagar según la suscripción elegida.
   const fp = document.getElementById('fPagar');
