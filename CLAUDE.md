@@ -161,6 +161,11 @@ Pantallas de la web (todo en `index.html`):
   letra 11·12·13·15·17 px y espacios en múltiplos de 4 px).
 - Idea de diseño: cada pantalla debe caber sin deslizar; si no cabe, mejor
   otra pestaña o una ventana que una página larga.
+- En el móvil (bloque «MÓVIL CÓMODO» del CSS): las pestañas van en una barra
+  flotante abajo, con icono y nombre corto (`ICONO`, `CORTO`); las ventanas
+  salen desde abajo como una hoja; el horario semanal se ve como agenda por
+  días («Hoy» en rojo), y las listas vacías muestran un aviso con icono
+  (`vacio()`).
 
 Fotos de perfil (migración 009): en Supabase Storage, cajón privado `fotos`,
 un archivo por cuenta con el nombre de su id de usuario. Solo la propia
