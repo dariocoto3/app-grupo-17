@@ -57,7 +57,7 @@ JavaScript de la web:
 Migraciones aplicadas en el proyecto: `001_tablas`, `002_seguridad`,
 `003_funciones_privadas`, `004_administrador`,
 `005_politicas_admin_formato`, `006_reglas_del_centro`, `007_suscripciones`,
-`008_recepcion_altas_y_bajas`.
+`008_recepcion_altas_y_bajas`, `009_fotos_de_perfil`.
 
 ## Modelo de datos (resumen)
 
@@ -150,8 +150,7 @@ Pantallas de la web (todo en `index.html`):
   pantalla al entrar, recordatorios y foto de perfil. Son **de cada cuenta**:
   se guardan en Supabase Auth, en el `user_metadata` del usuario (con
   `auth.updateUser`), no en nuestras tablas. Sin sesión, y al cerrarla, se
-  vuelve a los de fábrica. La foto es demasiado grande para `user_metadata`:
-  se guarda en el navegador con el id de la cuenta. `user_metadata` lo puede
+  vuelve a los de fábrica. `user_metadata` lo puede
   cambiar el propio usuario, así que **nunca** se usa para permisos (para eso
   está `app_metadata`). La ficha del cliente (nombre, apellidos, teléfono,
   fecha de nacimiento) se edita en su tabla, con su política RLS.
@@ -162,6 +161,14 @@ Pantallas de la web (todo en `index.html`):
   letra 11·12·13·15·17 px y espacios en múltiplos de 4 px).
 - Idea de diseño: cada pantalla debe caber sin deslizar; si no cabe, mejor
   otra pestaña o una ventana que una página larga.
+
+Fotos de perfil (migración 009): en Supabase Storage, cajón privado `fotos`,
+un archivo por cuenta con el nombre de su id de usuario. Solo la propia
+persona la sube o la borra; la ven ella, recepción y el entrenador de una clase
+a la que se ha apuntado (función `privado.puedo_ver_foto`). La web pide
+enlaces temporales (1 hora) a las fotos que puede ver. Salen en la cabecera,
+en las fichas de clase y al pasar lista (entrenador) y en Clientes y
+Entrenadores (recepción).
 
 Datos de ejemplo (inventados) en `supabase/datos_ejemplo.sql`: no es una
 migración, solo añade filas.
