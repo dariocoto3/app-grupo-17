@@ -602,6 +602,8 @@ nav.roles .corto{display:none}
   body.con-sesion main{margin:0 0 0 232px;max-width:none;padding:20px 28px 24px}
   body.con-sesion .sin-lateral{display:none}   /* el saludo ya sale arriba */
   body.con-sesion .saludo{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .saludo-dcha{display:flex;align-items:baseline;gap:12px}
+  .reloj{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
   .saludo h2{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
   .lat-marca{display:flex;align-items:center;gap:8px;padding:0 6px}
   .lat-marca .logo{width:28px;height:28px;font-size:12px;border-radius:8px}
@@ -2105,13 +2107,19 @@ function barraLateral(vistas) {
 
 // Saludo de arriba en el ordenador («Buenos días, Ana» y la fecha de hoy).
 function saludo() {
-  const T = now(), h = T.getHours();
+  const T = now(), h = Number(T.toLocaleString('es-ES', { hour: 'numeric', hour12: false, timeZone: 'Europe/Madrid' }));
   const hola = h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
   // Si la cuenta es solo de recepción, miNombre() es «Recepción»: entonces sin nombre.
   const nombre = miNombre() === 'Recepción' ? '' : (miNombre() || '').split(' ')[0];
-  const fecha = T.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<div class="saludo"><h2>${esc(hola)}${nombre ? ', ' + esc(nombre) : ''}</h2><span class="muted small">${esc(mayus(fecha))}</span></div>`;
+  const fecha = T.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
+  return `<div class="saludo"><h2>${esc(hola)}${nombre ? ', ' + esc(nombre) : ''}</h2>
+    <span class="saludo-dcha"><span class="muted small">${esc(mayus(fecha))}</span><time id="reloj" class="reloj" title="Hora de Madrid">${horaMadrid()}</time></span></div>`;
 }
+
+// Hora exacta de Madrid (aunque el ordenador esté en otra zona horaria).
+const horaMadrid = () => new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Madrid' });
+// Cada segundo se cambia solo el texto del reloj, sin volver a pintar la página.
+setInterval(() => { const r = document.getElementById('reloj'); if (r) r.textContent = horaMadrid(); }, 1000);
 
 /* ---------------------------------------------------------------------
    4.10 · PINTAR LA PÁGINA
