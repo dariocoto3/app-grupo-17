@@ -173,6 +173,17 @@ Pantallas de la web (todo en `index.html`):
   días («Hoy» en rojo), y las listas vacías muestran un aviso con icono
   (`vacio()`).
 
+Valoraciones (migración 010, **pendiente de aplicar**): tabla `valoracion`
+(cliente + clase, nota de 1 a 5 y comentario opcional), una por reserva. Solo se
+valora una clase a la que estabas apuntado, ya terminada y como mucho 30 días
+después (trigger `comprobar_valoracion`). El cliente ve y cambia las suyas; el
+entrenador ve las de sus clases (la web las enseña sin nombre); recepción las
+ve todas. Las medias públicas salen de `valoraciones_resumen()` (solo medias y
+cuántas, por entrenador y actividad). En la web: encuesta al entrar si hay
+clases sin valorar, botón «★ N clases por valorar» en Mi horario, estrellas en
+la ficha de clase, en «Quiénes somos», en Impartidas (entrenador) y en
+Entrenadores y Actividades (recepción).
+
 Fotos de perfil (migración 009): en Supabase Storage, cajón privado `fotos`,
 un archivo por cuenta con el nombre de su id de usuario. Solo la propia
 persona la sube o la borra; la ven ella, recepción y el entrenador de una clase
