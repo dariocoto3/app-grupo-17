@@ -623,6 +623,24 @@ nav.roles .corto{display:none}
   .lat-cuenta b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lat-cuenta small{display:block;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+
+/* =====================  VALORACIONES  ===================== */
+.estrellas-val{position:relative;display:inline-block;color:var(--line);letter-spacing:1px;line-height:1;font-size:13px;white-space:nowrap;vertical-align:-1px}
+.estrellas-val>span{position:absolute;inset:0 auto 0 0;overflow:hidden;color:#FF9F0A}
+.estrellas-val.grande{font-size:20px;letter-spacing:2px}
+.nota{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nota-ficha{margin:-4px 0 4px}
+.encuesta-estrellas{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.encuesta-estrellas button{border:0;background:none;cursor:pointer;font-size:40px;line-height:1;color:var(--line);padding:4px;border-radius:10px;transition:transform .12s,color .12s}
+.encuesta-estrellas button.on{color:#FF9F0A}
+.encuesta-estrellas button:hover{transform:scale(1.12)}
+.frase-nota{text-align:center;font-weight:600;margin:0;min-height:20px}
+.aviso-valorar{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;
+  background:color-mix(in srgb,#FF9F0A 16%,transparent);color:color-mix(in srgb,#FF9F0A 60%,var(--ink))}
+.boton-nota{display:inline-flex;align-items:center;gap:6px}
+.lista-vals{display:grid;gap:8px;max-height:280px;overflow-y:auto}
+.val-fila{display:grid;gap:4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
+textarea{font:inherit;width:100%;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--ink)}
 </style>
 <script>
 /* Ajustes de apariencia (pestaña Ajustes).
@@ -814,6 +832,12 @@ async function cargarDatos() {
     if (!error) data.forEach(f => { D.ocupadas[f.codigo_clase] = f.ocupadas; });
     else D.reservas.forEach(r => { if (r.estado === 'confirmada') D.ocupadas[r.codigo_clase] = (D.ocupadas[r.codigo_clase] || 0) + 1; });
   }
+  // Valoraciones (migración 010). El resumen (solo medias) lo ve cualquiera;
+  // las filas, cada uno las que le dejan las políticas RLS.
+  const [resumen, vals] = await Promise.all([clienteSupabase.rpc('valoraciones_resumen'),
+    U.sesion ? pedir('valoracion', 'fecha') : Promise.resolve({ data: [] })]);
+  D.resumenVal = (resumen.data || []).map(f => ({ ...f, media: Number(f.media), total: Number(f.total) }));
+  D.valoraciones = vals.data || [];
   await cargarFotos();
 }
 
@@ -888,6 +912,8 @@ async function actualizarSesion(sesion) {
   UI.cargando = false;
   render();
   revisarRecordatorios();
+  // Si tiene clases sin valorar, le preguntamos una vez al entrar.
+  if (U.dniCliente && !UI.encuestaVista && porValorar().length) { UI.encuestaVista = true; modalEncuesta(porValorar()[0].codigo_clase); }
 }
 
 // Iconos de las pestañas (dibujos SVG de líneas, como los del sistema).
@@ -1211,9 +1237,9 @@ const INFO_CENTRO = {
   email: 'hola@ejemplo.com',                           // provisional
 };
 const EQUIPO = [                                       // provisional: fotos y textos de ejemplo
-  { nombre: 'Nicolás Barizo', especialidad: 'Fuerza avanzada · Fuerza general', texto: 'Fuerza bien hecha, con técnica y progresión para cada nivel.' },
-  { nombre: 'Gonzalo Alonso', especialidad: 'Movilidad y core · Readaptación de lesiones', texto: 'Te ayuda a moverte mejor y a volver a entrenar después de una lesión.' },
-  { nombre: 'Darío Coto', especialidad: 'Fuerza para embarazadas · Pilates · Yoga', texto: 'Clases tranquilas y seguras, adaptadas a cada momento.' },
+  { dni: '00000000B', nombre: 'Nicolás Barizo', especialidad: 'Fuerza avanzada · Fuerza general', texto: 'Fuerza bien hecha, con técnica y progresión para cada nivel.' },
+  { dni: '00000000W', nombre: 'Gonzalo Alonso', especialidad: 'Movilidad y core · Readaptación de lesiones', texto: 'Te ayuda a moverte mejor y a volver a entrenar después de una lesión.' },
+  { dni: '00000000A', nombre: 'Darío Coto', especialidad: 'Fuerza para embarazadas · Pilates · Yoga', texto: 'Clases tranquilas y seguras, adaptadas a cada momento.' },
 ];
 const PANTALLAS = [
   { id: 'inicio', txt: 'Inicio' }, { id: 'planes', txt: 'Planes y tarifas' },
@@ -1322,8 +1348,8 @@ function vistaEquipo() {
         <h3>${esc(e.nombre)}</h3>
         <span class="pill">${esc(e.especialidad)}</span>
         <p class="small">${esc(e.texto)}</p>
-        <div class="valoracion"><span class="estrellas" aria-hidden="true">★★★★★</span>
-        <span class="small muted">Valoraciones: próximamente</span></div>
+        <div class="valoracion">${estrellas(mediaEntrenador(e.dni), 'grande')}
+        <span class="small muted">${textoNota(mediaEntrenador(e.dni))}</span></div>
       </div>`).join('')}</div>
     ${notaBoceto}
   </section>`;
@@ -1378,6 +1404,74 @@ const avisoBaja = () => { const b = cliDe(U.dniCliente)?.fecha_baja;
 // Alto del horario: píxeles por minuto (menos en el móvil, para que quepa sin deslizar).
 const esMovil = () => matchMedia('(max-width:600px)').matches;
 const pxMin = () => matchMedia('(max-width:600px)').matches ? 0.42 : 0.55;
+// ===== VALORACIONES (encuesta de satisfacción, migración 010) =====
+const DIAS_PARA_VALORAR = 30;
+const valoracionDe = (dni, cod) => D.valoraciones.find(v => v.dni_cliente === dni && v.codigo_clase === cod);
+// Clases a las que fui, ya terminadas (como mucho hace 30 días) y sin valorar. La más reciente primero.
+function porValorar() {
+  const T = now(), limite = new Date(T - DIAS_PARA_VALORAR * 864e5);
+  return misClases().filter(cl => cl.estado === 'programada' && finDe(cl) <= T && finDe(cl) >= limite && !valoracionDe(U.dniCliente, cl.codigo_clase))
+    .sort((a, b) => finDe(b) - finDe(a));
+}
+// Media ponderada de unas filas del resumen público: { media, total } o null.
+function mediaDe(filtro) {
+  const fs = (D.resumenVal || []).filter(filtro), total = fs.reduce((t, f) => t + f.total, 0);
+  return total ? { media: fs.reduce((t, f) => t + f.media * f.total, 0) / total, total } : null;
+}
+const mediaEntrenador = dni => mediaDe(f => f.dni_entrenador === dni);
+const mediaActividad = cod => mediaDe(f => f.codigo_actividad === cod);
+// Media de unas valoraciones concretas (las de una clase, por ejemplo).
+const mediaFilas = vs => vs.length ? { media: vs.reduce((t, v) => t + v.puntuacion, 0) / vs.length, total: vs.length } : null;
+const coma = n => n.toFixed(1).replace('.', ',');
+// Cinco estrellas grises con las de color encima, rellenas según la media (4,5 → cuatro y media).
+const estrellas = (m, clase = '') => `<span class="estrellas-val ${clase}" role="img" aria-label="${m ? coma(m.media) + ' de 5 estrellas' : 'Sin valoraciones'}">★★★★★<span style="width:${m ? m.media / 5 * 100 : 0}%">★★★★★</span></span>`;
+const textoNota = m => m ? `<b>${coma(m.media)}</b> · ${m.total} ${m.total === 1 ? 'valoración' : 'valoraciones'}` : 'Sin valoraciones todavía';
+const notaCompleta = (m, clase) => `<span class="nota">${estrellas(m, clase)}<span class="small muted">${textoNota(m)}</span></span>`;
+
+const FRASES_NOTA = ['', 'Muy mal', 'Mal', 'Normal', 'Bien', '¡Genial!'];
+// Encuesta de satisfacción de una clase (ventana).
+function modalEncuesta(cod) {
+  const cl = claseDe(cod), a = actDe(cl.codigo_actividad), e = entDe(cl.dni_entrenador);
+  const antes = valoracionDe(U.dniCliente, cod), quedan = porValorar().filter(x => x.codigo_clase !== cod).length;
+  UI.notaEnc = antes?.puntuacion || 0;
+  abrirModal(`<div><span class="pill">Encuesta de satisfacción</span></div>
+    <h3 class="det-t">¿Qué tal la clase de ${esc(a.nombre)}?</h3>
+    <p class="muted small">${mayus(fmtLarga(cl.fecha))} · ${cl.hora_inicio}–${cl.hora_fin} · con ${esc(e.nombre)}</p>
+    <form id="fEncuesta" data-clase="${cod}" class="f">
+      <div class="encuesta-estrellas" role="radiogroup" aria-label="Puntuación de 1 a 5">${[1, 2, 3, 4, 5].map(n =>
+        `<button type="button" role="radio" data-estrella="${n}" aria-checked="${n === UI.notaEnc}" aria-label="${n} ${n === 1 ? 'estrella' : 'estrellas'}: ${FRASES_NOTA[n]}" class="${n <= UI.notaEnc ? 'on' : ''}">★</button>`).join('')}</div>
+      <p class="frase-nota" id="fraseNota">${UI.notaEnc ? FRASES_NOTA[UI.notaEnc] : 'Pulsa las estrellas para puntuar'}</p>
+      <div class="fr"><label for="encCom">Comentario (opcional)</label>
+        <textarea id="encCom" maxlength="300" rows="3" placeholder="¿Qué te ha gustado? ¿Qué mejorarías?">${esc(antes?.comentario || '')}</textarea></div>
+      <p class="hint">Tu entrenador verá la nota y el comentario sin tu nombre. ${quedan ? `Te ${quedan === 1 ? 'queda otra clase' : `quedan ${quedan} clases`} por valorar.` : ''}</p>
+      <div class="acciones fin"><button type="button" class="btn" data-cerrar>Ahora no</button>
+        <button class="btn primary" id="encEnviar" ${UI.notaEnc ? '' : 'disabled'}>${antes ? 'Guardar cambios' : 'Enviar valoración'}</button></div>
+    </form>`);
+}
+// Al pulsar una estrella: se pinta sin volver a dibujar la ventana.
+function elegirEstrella(n) {
+  UI.notaEnc = n;
+  document.querySelectorAll('[data-estrella]').forEach(b => { const k = Number(b.dataset.estrella); b.classList.toggle('on', k <= n); b.setAttribute('aria-checked', k === n); });
+  document.getElementById('fraseNota').textContent = FRASES_NOTA[n];
+  document.getElementById('encEnviar').disabled = false;
+}
+async function enviarEncuesta(f) {
+  const cod = Number(f.dataset.clase), antes = valoracionDe(U.dniCliente, cod);
+  const fila = { puntuacion: UI.notaEnc, comentario: document.getElementById('encCom').value.trim() || null };
+  const peticion = antes
+    ? clienteSupabase.from('valoracion').update(fila).eq('dni_cliente', U.dniCliente).eq('codigo_clase', cod)
+    : clienteSupabase.from('valoracion').insert({ ...fila, dni_cliente: U.dniCliente, codigo_clase: cod });
+  if (!(await guardar(peticion, '¡Gracias por tu valoración!'))) return;
+  // Si quedan más clases por valorar, se abre la siguiente.
+  const siguiente = porValorar()[0];
+  if (siguiente && !antes) modalEncuesta(siguiente.codigo_clase); else cerrarModal();
+}
+
+// Botoncito naranja «★ Tienes N clases por valorar» (abre la encuesta).
+function avisoValorar() {
+  const pv = porValorar();
+  return pv.length ? `<button class="aviso-valorar" data-encuesta="${pv[0].codigo_clase}">★ ${pv.length === 1 ? '1 clase' : pv.length + ' clases'} por valorar <span aria-hidden="true">›</span></button>` : '';
+}
 function vistaCliente() {
   const dni = U.dniCliente, c = cliDe(dni), T = now(), y = T.getFullYear(), m = T.getMonth() + 1;
   const usadas = clasesMes(dni, y, m), susc = suscMes(dni, y, m), max = susc?.max_clases_mes ?? 0;
@@ -1398,8 +1492,8 @@ function vistaCliente() {
       ${prox ? `<div class="proxima">${insignia(prox.fecha)}
           <span class="v">${esc(actDe(prox.codigo_actividad).nombre)} <span class="pill ok">${textoFalta(prox)}</span></span>
           <span class="small">${mayus(fmtLarga(prox.fecha))} · ${prox.hora_inicio}–${prox.hora_fin} · con ${esc(entDe(prox.dni_entrenador).nombre)}</span></div>
-        <div class="acciones">${botonesCalendario(prox)}</div>`
-      : `<span class="v">Ninguna</span><div><button class="btn primary sm" data-vista="reservar">Reservar una clase</button></div>`}
+        <div class="acciones">${botonesCalendario(prox)}${avisoValorar()}</div>`
+      : `<span class="v">Ninguna</span><div class="acciones"><button class="btn primary sm" data-vista="reservar">Reservar una clase</button>${avisoValorar()}</div>`}
     </div>
   </section>
 
@@ -1537,7 +1631,13 @@ function modalClase(cod) {
   const motivo = mia ? null : motivoNoReservar(dni, cl);
   let estado, acciones;
   if (cl.estado !== 'programada') { estado = '<div class="estado mal">Esta clase se ha <b>cancelado</b>. No cuenta para tu cupo del mes.</div>'; acciones = ''; }
-  else if (mia && pasada) { estado = '<div class="estado ok">Estuviste apuntado a esta clase.</div>'; acciones = ''; }
+  else if (mia && pasada) {
+    const v = valoracionDe(dni, cod), terminada = finDe(cl) <= now();
+    estado = v ? `<div class="estado ok">Estuviste en esta clase. Tu valoración: ${estrellas({ media: v.puntuacion })}</div>`
+      : '<div class="estado ok">Estuviste apuntado a esta clase.</div>';
+    acciones = terminada && finDe(cl) >= new Date(now() - DIAS_PARA_VALORAR * 864e5)
+      ? `<div class="acciones fin"><button class="btn ${v ? '' : 'primary'}" data-encuesta="${cod}">${v ? 'Cambiar mi valoración' : '★ Valorar esta clase'}</button></div>` : '';
+  }
   else if (mia) {
     estado = `<div class="estado ok">✓ <b>Tienes plaza</b> en esta clase.</div>`;
     acciones = `<div class="acciones">${botonesCalendario(cl)}</div>
@@ -1556,6 +1656,7 @@ function modalClase(cod) {
     <dl class="det">
       <dt>Cuándo</dt><dd>${mayus(fmtLarga(cl.fecha))}<br><b class="num">${cl.hora_inicio}–${cl.hora_fin}</b> <span class="muted">(${toMin(cl.hora_fin) - toMin(cl.hora_inicio)} min)</span></dd>
       <dt>Entrenador</dt><dd>${esc(e.nombre)} ${esc(e.apellidos)}${e.especialidad ? `<br><span class="small muted">${esc(e.especialidad)}</span>` : ''}</dd>
+      <dt>Valoración</dt><dd>${notaCompleta(mediaActividad(a.codigo_actividad))}<br><span class="small muted">${esc(e.nombre)}: ${mediaEntrenador(e.dni_entrenador) ? coma(mediaEntrenador(e.dni_entrenador).media) + ' ★ de media en sus clases' : 'aún sin valoraciones'}</span></dd>
       <dt>Plazas</dt><dd><div class="asientos" aria-hidden="true">${[...Array(AFORO)].map((_, i) => `<span class="${i < oc ? (mia && i === oc - 1 ? 'yo' : 'on') : ''}"></span>`).join('')}</div>
         <span class="small">${oc >= AFORO ? 'Completa' : `${AFORO - oc} libres de ${AFORO}`}</span></dd>
     </dl>
@@ -1828,23 +1929,35 @@ function vistaEImpartidas() {
   const asistencia = cl => { const rs = reservasConf(cl.codigo_clase); return { total: rs.length, vinieron: rs.filter(r => r.asistencia === true).length }; };
   const todas = dadas.map(asistencia), apuntados = todas.reduce((t, x) => t + x.total, 0), vinieron = todas.reduce((t, x) => t + x.vinieron, 0);
   const paginas = Math.max(1, Math.ceil(dadas.length / porPaginaImp())); UI.pagImp = Math.min(UI.pagImp || 0, paginas - 1);
+  // Valoraciones de mis clases (las políticas RLS solo me dejan ver estas).
+  const valsDe = cod => D.valoraciones.filter(v => v.codigo_clase === cod);
+  const misVals = D.valoraciones.filter(v => dadas.some(c => c.codigo_clase === v.codigo_clase));
   return `
   <section class="kpis tres">
     <div class="tile"><span class="k">Clases impartidas</span><span class="v num">${dadas.length}</span><span class="small muted">${dadas.filter(c => enMes(c.fecha, y, m)).length} en ${MESES[m - 1]}</span></div>
     <div class="tile"><span class="k">Asistencia</span><span class="v num">${apuntados ? Math.round(vinieron / apuntados * 100) + ' %' : '—'}</span><span class="small muted">${vinieron} de ${apuntados} apuntados vinieron</span></div>
-    <div class="tile solo-pc"><span class="k">Valoración media</span><span class="v"><span class="estrellas" style="font-size:26px">★★★★★</span></span><span class="small muted">Las valoraciones de los clientes llegarán pronto</span></div>
+    <div class="tile solo-pc"><span class="k">Valoración media</span><span class="v">${estrellas(mediaFilas(misVals), 'grande')}</span><span class="small muted">${textoNota(mediaFilas(misVals))}</span></div>
   </section>
   <section class="panel"><div class="panel-head"><h2>Clases impartidas</h2><span class="muted small">Pulsa «Pasar lista» para marcar quién vino</span></div>
     <div class="list">${dadas.length ? dadas.slice(UI.pagImp * porPaginaImp(), (UI.pagImp + 1) * porPaginaImp()).map(cl => { const x = asistencia(cl);
       return `<div class="li imp">${insignia(cl.fecha)}
         <div><b>${esc(actDe(cl.codigo_actividad).nombre)}</b><div class="small muted">${fmtLarga(cl.fecha)} · ${cl.hora_inicio}–${cl.hora_fin} · ${x.total ? `vinieron ${x.vinieron} de ${x.total}` : 'nadie apuntado'}</div></div>
-        <span class="estrellas solo-pc" title="Valoraciones: próximamente" aria-label="Valoraciones: próximamente">★★★★★</span>
+        ${valsDe(cl.codigo_clase).length ? `<button class="btn sm solo-pc boton-nota" data-ver-vals="${cl.codigo_clase}" title="Ver las valoraciones">${estrellas(mediaFilas(valsDe(cl.codigo_clase)))} ${valsDe(cl.codigo_clase).length}</button>` : '<span class="small muted solo-pc">Sin valorar</span>'}
         <button class="btn sm" data-pasar-lista="${cl.codigo_clase}" ${x.total ? '' : 'disabled'}>Pasar lista</button></div>`; }).join('')
       : vacio('eimpartidas', 'Aún no has dado ninguna clase', 'Aquí aparecerán cuando terminen, para pasar lista.')}</div>
     ${paginas > 1 ? `<div class="paginas"><span>Página ${UI.pagImp + 1} de ${paginas}</span>
       <button class="btn sm" data-pag-imp="-1" ${UI.pagImp <= 0 ? 'disabled' : ''} aria-label="Página anterior">←</button>
       <button class="btn sm" data-pag-imp="1" ${UI.pagImp >= paginas - 1 ? 'disabled' : ''} aria-label="Página siguiente">→</button></div>` : ''}
   </section>`;
+}
+// Valoraciones de una clase (ventana del entrenador): nota y comentario, sin nombre.
+function modalValoraciones(cod) {
+  const cl = claseDe(cod), vs = D.valoraciones.filter(v => v.codigo_clase === cod).sort((a, b) => b.puntuacion - a.puntuacion);
+  abrirModal(`<h3 class="det-t">Valoraciones</h3>
+    <p class="muted">${esc(actDe(cl.codigo_actividad).nombre)} · ${fmtLarga(cl.fecha)} · ${cl.hora_inicio}</p>
+    <p>${notaCompleta(mediaFilas(vs), 'grande')}</p>
+    <div class="lista-vals">${vs.map(v => `<div class="val-fila">${estrellas({ media: v.puntuacion })}<span>${v.comentario ? esc(v.comentario) : '<span class="muted small">Sin comentario</span>'}</span></div>`).join('')}</div>
+    <p class="hint">Las valoraciones son anónimas: no se muestra quién las ha escrito.</p>`);
 }
 // Pasar lista (ventana): Sí / No por cada apuntado.
 function modalAsistencia(cod) {
@@ -2047,6 +2160,7 @@ function vistaREntrenadores() {
       <dl><dt>Email</dt><dd>${esc(e.email)}</dd><dt>Teléfono</dt><dd>${esc(e.telefono || '—')}</dd>
         <dt>Cuenta</dt><dd>${e.usuario_id ? 'Enlazada ✓' : '<span class="muted">Aún no ha creado su cuenta</span>'}</dd>
         <dt>Estado</dt><dd>${activo(e) ? pastilla('Activo', 'ok') : pastilla('Baja desde ' + fmtCorta(e.fecha_baja), 'bad')}</dd></dl>
+      <div class="nota-ficha">${notaCompleta(mediaEntrenador(e.dni_entrenador))}</div>
       <div class="cifras"><div><b class="num">${mes}</b><span>clases en ${MESES[m - 1]}</span></div><div><b class="num">${proximas}</b><span>próximas</span></div><div><b class="num">${asis}</b><span>asistencia</span></div></div>
       <div class="acciones fin"><button class="btn sm" data-editar-ent="${esc(e.dni_entrenador)}">Editar</button>
         ${activo(e) ? `<button class="btn sm danger" data-baja-ent="${esc(e.dni_entrenador)}">Dar de baja</button>` : `<button class="btn sm" data-alta-ent="${esc(e.dni_entrenador)}">Reactivar</button>`}</div>
@@ -2082,7 +2196,8 @@ function vistaRActividades() {
       const res = D.reservas.filter(r => r.estado === 'confirmada' && cl.some(c => c.codigo_clase === r.codigo_clase)).length;
       return `<div class="act-card"><div class="fila"><b>${esc(a.nombre)}</b><span class="pill">${esc(mayus(a.nivel))}</span></div>
         <span class="small muted">${a.duracion} min${a.descripcion ? ' · ' + esc(a.descripcion) : ''}</span>
-        <span class="small">${cl.length} ${cl.length === 1 ? 'clase' : 'clases'} · ${res} ${res === 1 ? 'reserva' : 'reservas'}</span></div>`; }).join('')
+        <span class="small">${cl.length} ${cl.length === 1 ? 'clase' : 'clases'} · ${res} ${res === 1 ? 'reserva' : 'reservas'}</span>
+        ${notaCompleta(mediaActividad(a.codigo_actividad))}</div>`; }).join('')
       || vacio('ractividades', 'Aún no hay actividades', 'Pulsa «＋ Nueva actividad» para añadir la primera.')}</div>
   </section>`;
 }
@@ -2171,6 +2286,9 @@ document.addEventListener('click', e => {
     if (d.vista === 'pagos') UI.mesPago = Math.max(0, mesesPagables().findIndex(o => !pagoMes(U.dniCliente, o.y, o.m)));
     render(); window.scrollTo(0, 0);
   }
+  else if (d.encuesta) modalEncuesta(Number(d.encuesta));
+  else if (d.estrella) elegirEstrella(Number(d.estrella));
+  else if (d.verVals) modalValoraciones(Number(d.verVals));
   else if (d.nuevaAct !== undefined) { UI.nuevaAct = !UI.nuevaAct; render(); if (UI.nuevaAct) document.getElementById('aNom')?.focus(); }
   else if (d.verClase) modalClase(Number(d.verClase));
   else if (d.verMia) modalClaseEnt(Number(d.verMia));
@@ -2251,6 +2369,7 @@ document.addEventListener('submit', async e => {
   if (f.id === 'fPago') return;              // lo gestiona su propia ventana
   e.preventDefault();
   if (f.id === 'fPersona') return guardarPersona(f);
+  if (f.id === 'fEncuesta') return enviarEncuesta(f);
   if (f.id === 'fAcceso') {
     const email = v('aEmail'), pass = document.getElementById('aPass').value;
     return UI.modoAcceso === 'entrar' ? entrar(email, pass) : crearCuenta(email, pass);

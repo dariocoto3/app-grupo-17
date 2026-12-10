@@ -57,7 +57,7 @@ JavaScript de la web:
 Migraciones aplicadas en el proyecto: `001_tablas`, `002_seguridad`,
 `003_funciones_privadas`, `004_administrador`,
 `005_politicas_admin_formato`, `006_reglas_del_centro`, `007_suscripciones`,
-`008_recepcion_altas_y_bajas`, `009_fotos_de_perfil`.
+`008_recepcion_altas_y_bajas`, `009_fotos_de_perfil`, `010_valoraciones`.
 
 ## Modelo de datos (resumen)
 
@@ -73,6 +73,7 @@ en español, en minúsculas y sin tildes.
 | `suscripcion`| `codigo_suscripcion`            | —                                                 |
 | `pago`       | `codigo_pago`                   | `dni_cliente` → cliente, `codigo_suscripcion` → suscripcion |
 | `reserva`    | (`dni_cliente`, `codigo_clase`) | `dni_cliente` → cliente, `codigo_clase` → clase   |
+| `valoracion` | (`dni_cliente`, `codigo_clase`) | (`dni_cliente`, `codigo_clase`) → reserva          |
 
 Relaciones:
 
@@ -82,6 +83,8 @@ Relaciones:
 - Una **suscripción** corresponde a muchos **pagos** (1:N): cada pago dice qué
   suscripción se paga ese mes.
 - **Clientes** y **clases** son N:M, resuelto con la tabla **reserva**.
+- Una **reserva** puede tener una **valoración** (1:0..1): la encuesta de
+  satisfacción de esa clase.
 
 Reglas de negocio implementadas en la base de datos:
 
@@ -109,6 +112,8 @@ Funciones que la web llama con `rpc` (están en `public` a propósito):
 
 - `plazas_ocupadas(p_desde, p_hasta)`: plazas ocupadas por clase, sin decir
   quién las ocupa.
+- `valoraciones_resumen()`: media y número de valoraciones por entrenador y
+  actividad (la puede llamar cualquiera, también sin sesión).
 - `enlazar_mi_ficha_de_entrenador()` y `enlazar_mi_ficha_de_cliente()`:
   enlazan la ficha que dio de alta recepción con la cuenta de esa persona
   (mismo email, ya confirmado).
@@ -172,6 +177,17 @@ Pantallas de la web (todo en `index.html`):
   salen desde abajo como una hoja; el horario semanal se ve como agenda por
   días («Hoy» en rojo), y las listas vacías muestran un aviso con icono
   (`vacio()`).
+
+Valoraciones (migración 010): tabla `valoracion`
+(cliente + clase, nota de 1 a 5 y comentario opcional), una por reserva. Solo se
+valora una clase a la que estabas apuntado, ya terminada y como mucho 30 días
+después (trigger `comprobar_valoracion`). El cliente ve y cambia las suyas; el
+entrenador ve las de sus clases (la web las enseña sin nombre); recepción las
+ve todas. Las medias públicas salen de `valoraciones_resumen()` (solo medias y
+cuántas, por entrenador y actividad). En la web: encuesta al entrar si hay
+clases sin valorar, botón «★ N clases por valorar» en Mi horario, estrellas en
+la ficha de clase, en «Quiénes somos», en Impartidas (entrenador) y en
+Entrenadores y Actividades (recepción).
 
 Fotos de perfil (migración 009): en Supabase Storage, cajón privado `fotos`,
 un archivo por cuenta con el nombre de su id de usuario. Solo la propia
