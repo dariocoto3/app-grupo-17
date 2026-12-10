@@ -492,6 +492,9 @@ table{font-size:13px}
 .celda .n{font-size:13px}
 .mes .dsem{font-size:11px}
 .mesc .top b{font-size:17px;font-weight:600}
+.persona{display:inline-flex;align-items:center;gap:8px;min-width:0;text-align:left}
+.persona>span:last-child{display:grid}
+.apuntados{display:grid;gap:6px}
 .horario .cab.hoy{border-bottom:2px solid var(--accent)}
 .horario .cab small{font-size:11px;color:var(--accent);font-weight:600}
 /* Ventanas */
@@ -709,6 +712,7 @@ async function cargarDatos() {
     if (!error) data.forEach(f => { D.ocupadas[f.codigo_clase] = f.ocupadas; });
     else D.reservas.forEach(r => { if (r.estado === 'confirmada') D.ocupadas[r.codigo_clase] = (D.ocupadas[r.codigo_clase] || 0) + 1; });
   }
+  await cargarFotos();
 }
 
 /* ---------------------------------------------------------------------
@@ -929,18 +933,39 @@ function enlaceGoogle(cl) {
 const botonesCalendario = cl => `
   <a class="btn sm" href="${esc(enlaceGoogle(cl))}" target="_blank" rel="noopener">＋ Añadir a Google Calendar</a>`;
 
-// Foto de perfil: se recorta en cuadrado, se reduce a 192×192 y se guarda en
-// este dispositivo (localStorage), con el id de la cuenta: cada cuenta tiene
-// la suya. No va en user_metadata porque es demasiado grande (viajaría en
-// cada petición). Para verla en todos tus dispositivos habría que guardarla
-// en Supabase Storage (otro paso, que necesita aprobación).
-const claveFoto = () => 'foto:' + (U.sesion?.user.id || '');
-const miFoto = () => localStorage.getItem(claveFoto());
-function avatar(px) {
-  const f = miFoto();
-  return f ? `<img class="avatar" src="${f}" alt="" style="width:${px}px;height:${px}px">`
-           : `<span class="avatar" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .45)}px">${esc((miNombre()[0] || '?').toUpperCase())}</span>`;
+// Fotos de perfil: se guardan en Supabase Storage, en el cajón privado
+// "fotos" (migración 009). Cada cuenta tiene un archivo con el nombre de su id
+// de usuario. Las reglas de la base de datos deciden quién ve cada foto: la
+// propia persona, recepción y el entrenador de sus clases.
+// FOTOS guarda, para cada id de usuario, un enlace temporal (1 hora) a su foto.
+const FOTOS = {};
+async function cargarFotos() {
+  for (const k in FOTOS) delete FOTOS[k];
+  if (!U.sesion) return;
+  const almacen = clienteSupabase.storage.from('fotos'), uid = U.sesion.user.id;
+  // Las fotos de antes se guardaban en el navegador: se suben una vez.
+  const vieja = localStorage.getItem('foto:' + uid);
+  if (vieja) {
+    const blob = await (await fetch(vieja)).blob();
+    const { error } = await almacen.upload(uid, blob, { upsert: true, contentType: 'image/jpeg' });
+    if (!error) localStorage.removeItem('foto:' + uid);
+  }
+  // list() solo devuelve las fotos que tengo permiso para ver.
+  const { data: lista } = await almacen.list('', { limit: 1000 });
+  const nombres = (lista || []).map(f => f.name).filter(n => n && !n.startsWith('.'));
+  if (!nombres.length) return;
+  const { data: enlaces } = await almacen.createSignedUrls(nombres, 3600);
+  (enlaces || []).forEach(f => { if (f.signedUrl) FOTOS[f.path] = f.signedUrl; });
 }
+const miFoto = () => FOTOS[U.sesion?.user.id];
+// Círculo con la foto de una persona o, si no tiene, con su inicial.
+function avatarDe(uid, nombre, px) {
+  const f = uid && FOTOS[uid];
+  return f ? `<img class="avatar" src="${esc(f)}" alt="" style="width:${px}px;height:${px}px">`
+           : `<span class="avatar" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .45)}px">${esc(((nombre || '')[0] || '?').toUpperCase())}</span>`;
+}
+const avatar = px => avatarDe(U.sesion?.user.id, miNombre(), px);
+// Al elegir una foto: se recorta en cuadrado, se reduce a 192×192 y se sube.
 function cargarFoto(archivo) {
   if (!archivo || !archivo.type.startsWith('image/')) return toast('Elige una imagen (JPG o PNG).', true);
   const img = new Image(), url = URL.createObjectURL(archivo);
@@ -948,12 +973,20 @@ function cargarFoto(archivo) {
     const lienzo = document.createElement('canvas'), lado = Math.min(img.width, img.height);
     lienzo.width = lienzo.height = 192;
     lienzo.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 192, 192);
-    try { localStorage.setItem(claveFoto(), lienzo.toDataURL('image/jpeg', .85)); toast('Foto de perfil actualizada.'); }
-    catch { toast('No se pudo guardar la foto en este dispositivo.', true); }
-    URL.revokeObjectURL(url); render();
+    URL.revokeObjectURL(url);
+    lienzo.toBlob(async blob => {
+      const { error } = await clienteSupabase.storage.from('fotos').upload(U.sesion.user.id, blob, { upsert: true, contentType: 'image/jpeg' });
+      if (error) return toast('No se pudo guardar la foto: ' + error.message, true);
+      await cargarFotos(); render(); toast('Foto de perfil actualizada.');
+    }, 'image/jpeg', .85);
   };
   img.onerror = () => toast('No se pudo leer esa imagen.', true);
   img.src = url;
+}
+async function quitarFoto() {
+  const { error } = await clienteSupabase.storage.from('fotos').remove([U.sesion.user.id]);
+  if (error) return toast('No se pudo quitar la foto: ' + error.message, true);
+  await cargarFotos(); render(); toast('Foto quitada.');
 }
 
 // Recordatorios: con la app abierta, se mira cada minuto si alguna clase
@@ -1479,7 +1512,7 @@ function vistaAjustes() {
       <div style="display:grid;gap:6px"><div class="acciones">
         <label class="btn sm" for="ajFoto" style="cursor:pointer">Cambiar foto</label><input type="file" id="ajFoto" accept="image/*" hidden>
         ${miFoto() ? '<button class="btn sm" data-quitar-foto>Quitar</button>' : ''}</div>
-        <span class="hint">La foto se guarda en este dispositivo, solo para tu cuenta.</span></div></div>
+        <span class="hint">La ven recepción y los entrenadores de tus clases.</span></div></div>
     ${c ? `<form class="f" id="fPerfil">
       <div class="fr2"><div class="fr"><label for="pfNom">Nombre</label><input id="pfNom" required value="${esc(c.nombre)}"></div>
         <div class="fr"><label for="pfApe">Apellidos</label><input id="pfApe" required value="${esc(c.apellidos)}"></div></div>
@@ -1577,7 +1610,8 @@ function modalClaseEnt(cod) {
       <dt>Cuándo</dt><dd>${mayus(fmtLarga(cl.fecha))}<br><b class="num">${cl.hora_inicio}–${cl.hora_fin}</b></dd>
       <dt>Plazas</dt><dd><div class="asientos" aria-hidden="true">${[...Array(AFORO)].map((_, i) => `<span class="${i < rs.length ? 'on' : ''}"></span>`).join('')}</div>
         <span class="small">${rs.length} de ${AFORO} apuntados</span></dd>
-      <dt>Apuntados</dt><dd>${rs.length ? rs.map(r => { const c = cliDe(r.dni_cliente); return `${esc(c ? c.nombre + ' ' + c.apellidos : r.dni_cliente)}`; }).join('<br>') : '<span class="muted">Nadie todavía.</span>'}</dd>
+      <dt>Apuntados</dt><dd>${rs.length ? `<div class="apuntados">${rs.map(r => { const c = cliDe(r.dni_cliente);
+        return `<span class="persona">${avatarDe(c?.usuario_id, c?.nombre, 28)}${esc(c ? c.nombre + ' ' + c.apellidos : r.dni_cliente)}</span>`; }).join('')}</div>` : '<span class="muted">Nadie todavía.</span>'}</dd>
     </dl>
     ${cancelada ? '' : empezada
       ? `<div class="acciones fin"><button class="btn primary" data-pasar-lista="${cod}">Pasar lista</button></div>`
@@ -1652,7 +1686,7 @@ function modalAsistencia(cod) {
   abrirModal(`<h3 class="det-t">Pasar lista</h3>
     <p class="muted">${esc(actDe(cl.codigo_actividad).nombre)} · ${fmtLarga(cl.fecha)} · ${cl.hora_inicio}</p>
     <div class="att" style="background:none;padding:0">${rs.map(r => { const c = cliDe(r.dni_cliente) || { nombre: r.dni_cliente, apellidos: '' };
-      return `<div class="att-row"><span>${esc(c.nombre)} ${esc(c.apellidos)}</span>
+      return `<div class="att-row"><span class="persona">${avatarDe(c.usuario_id, c.nombre, 32)}${esc(c.nombre)} ${esc(c.apellidos)}</span>
         <span class="seg" role="group" aria-label="¿Vino ${esc(c.nombre)}?">
           <button class="si" aria-pressed="${r.asistencia === true}" data-asistencia="si" data-dni="${esc(r.dni_cliente)}" data-clase="${cod}">Vino</button>
           <button class="no" aria-pressed="${r.asistencia === false}" data-asistencia="no" data-dni="${esc(r.dni_cliente)}" data-clase="${cod}">No vino</button></span></div>`; }).join('')}</div>
@@ -1763,7 +1797,7 @@ function vistaRClientes() {
     <div class="tbl-wrap"><table class="tabla-cli"><thead><tr><th>Cliente</th><th>DNI</th><th>Teléfono</th><th>${mayus(MESES[m - 1])}</th><th>Clases</th><th>Estado</th><th></th></tr></thead><tbody>
     ${pagina.map(c => { const p = pagoMes(c.dni_cliente, y, m), s = suscMes(c.dni_cliente, y, m), u = clasesMes(c.dni_cliente, y, m), act = activo(c);
       return `<tr class="${act ? '' : 'de-baja'}">
-        <td><b>${esc(c.nombre)} ${esc(c.apellidos)}</b><span class="small muted">${esc(c.email)}</span></td>
+        <td><span class="persona">${avatarDe(c.usuario_id, c.nombre, 32)}<span><b>${esc(c.nombre)} ${esc(c.apellidos)}</b><span class="small muted">${esc(c.email)}</span></span></span></td>
         <td>${esc(c.dni_cliente)}</td><td>${esc(c.telefono || '—')}</td>
         <td>${p ? pastilla('✓ ' + esc(nombreSusc(s)), 'ok') : act ? pastilla('Pendiente', 'warn') : '—'}</td>
         <td class="num">${s ? `${u} / ${s.max_clases_mes}` : u}</td>
@@ -1842,7 +1876,7 @@ function vistaREntrenadores() {
     const conAsist = D.reservas.filter(r => r.estado === 'confirmada' && pasadas.some(c => c.codigo_clase === r.codigo_clase) && r.asistencia !== null && r.asistencia !== undefined);
     const asis = conAsist.length ? Math.round(conAsist.filter(r => r.asistencia).length / conAsist.length * 100) + ' %' : '—';
     return `<article class="panel ficha-ent ${activo(e) ? '' : 'baja'}">
-      <div class="cab"><span class="avatar" style="width:52px;height:52px;font-size:22px">${esc(e.nombre[0] || '?')}${esc(e.apellidos[0] || '')}</span>
+      <div class="cab">${FOTOS[e.usuario_id] ? avatarDe(e.usuario_id, e.nombre, 52) : `<span class="avatar" style="width:52px;height:52px;font-size:22px">${esc(e.nombre[0] || '?')}${esc(e.apellidos[0] || '')}</span>`}
         <div><h3>${esc(e.nombre)} ${esc(e.apellidos)}</h3>${e.especialidad ? `<span class="pill">${esc(e.especialidad)}</span>` : ''}</div></div>
       <dl><dt>Email</dt><dd>${esc(e.email)}</dd><dt>Teléfono</dt><dd>${esc(e.telefono || '—')}</dd>
         <dt>Cuenta</dt><dd>${e.usuario_id ? 'Enlazada ✓' : '<span class="muted">Aún no ha creado su cuenta</span>'}</dd>
@@ -1952,7 +1986,7 @@ document.addEventListener('click', e => {
   else if ('verPagos' in d) { UI.verPagos = !UI.verPagos; render(); }
   else if (d.ajustes) { UI.ajustes = d.ajustes; render(); }
   else if (d.ajuste) { guardarAjuste(d.ajuste, d.valor); render(); }
-  else if ('quitarFoto' in d) { localStorage.removeItem(claveFoto()); render(); toast('Foto quitada.'); }
+  else if ('quitarFoto' in d) quitarFoto();
   else if ('probarNotif' in d) { if (!avisar('Así te avisaremos', 'Por ejemplo: Yoga a las 09:00 con Lucía.')) toast('Este navegador no deja mostrar el aviso aquí.', true); }
   else if ('borrarLocal' in d) {
     confirmar('¿Volver a los ajustes de fábrica en tu cuenta?', () => {
