@@ -686,7 +686,7 @@ matchMedia('(max-width:600px)').addEventListener('change', () => window.render &
      ===================================================================== -->
 <header class="top">
   <div class="top-in">
-    <div class="brand"><div class="logo" aria-hidden="true">CE</div><div><h1>Centro de Entrenamiento</h1><small>Lun–vie · 07:00–12:00 y 16:00–21:00 · 1 sala · 6 plazas</small></div></div>
+    <div class="brand"><div class="logo" aria-hidden="true">CE</div><div><h1>Centro de Entrenamiento</h1><small>Lun–vie · 07:00–12:00 y 16:00–21:00</small></div></div>
     <nav class="roles" id="roles" aria-label="Vista"></nav>
     <div class="who" id="who"></div>
   </div>
@@ -2212,7 +2212,7 @@ function barraLateral(vistas) {
   const grupos = [...new Set(vistas.filter(v => v.grupo).map(v => v.grupo))];
   const papeles = [U.dniCliente && 'Cliente', U.dniEntrenador && 'Entrenador', U.esAdmin && 'Recepción'].filter(Boolean).join(' · ');
   return `
-    <div class="lat-marca"><div class="logo" aria-hidden="true">CE</div><div><b>Centro de Entrenamiento</b><small>1 sala · ${AFORO} plazas</small></div></div>
+    <div class="lat-marca"><div class="logo" aria-hidden="true">CE</div><div><b>Centro de Entrenamiento</b></div></div>
     <nav class="lat-nav">${grupos.map(g => `
       <div class="lat-grupo"><span class="lat-titulo">${esc(g)}</span>${vistas.filter(v => v.grupo === g).map(enlace).join('')}</div>`).join('')}
     </nav>
