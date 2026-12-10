@@ -165,9 +165,12 @@ label.plan:has(input:focus-visible){outline:3px solid var(--rel);outline-offset:
 .contacto dt{color:var(--muted);font-size:13px;font-weight:700}
 .contacto dd{margin:0}
 .equipo{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-.persona{display:grid;gap:6px;justify-items:center;align-content:start;text-align:center}
+.miembro{display:grid;gap:8px;justify-items:center;align-content:start;text-align:center}
+.miembro h3{margin:4px 0 0}
+.miembro p{margin:0}
 .foto{width:104px;height:104px;border-radius:50%;background:var(--soft);border:2px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:12px;font-weight:700}
 .estrellas{color:var(--line);letter-spacing:2px;font-size:18px;line-height:1}
+.valoracion{display:grid;gap:4px;justify-items:inherit}
 .tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:8px;margin-bottom:12px}
 .tabs button{flex:1;border:0;background:transparent;padding:6px 12px;border-radius:6px;cursor:pointer;color:var(--muted);font-weight:700}
 .tabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
@@ -553,7 +556,11 @@ nav.roles .corto{display:none}
 @keyframes aparecer{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 .modal-bg.show .modal{animation:aparecer .18s ease-out}
 @media (max-width:600px){
-  /* El difuminado de la cabecera haría que la barra se colocara dentro de ella: en el móvil, cabecera sólida. */
+  /* Quiénes somos en el móvil: foto a la izquierda y texto a la derecha, para que quepan los tres. */
+.miembro{grid-template-columns:56px 1fr;justify-items:start;text-align:left;column-gap:12px;row-gap:4px;padding:12px}
+.miembro .foto{width:56px;height:56px;font-size:10px;grid-row:span 5;align-self:start}
+.miembro h3{margin:0}
+/* El difuminado de la cabecera haría que la barra se colocara dentro de ella: en el móvil, cabecera sólida. */
   header.top{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
   /* Barra de pestañas flotante abajo */
   nav.roles{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:12;width:auto;order:0;
@@ -1266,13 +1273,13 @@ function vistaEquipo() {
     <div class="cabecera-pantalla"><h2>Quiénes somos</h2>
       <p>Un centro pequeño, con una sola sala y grupos de ${AFORO} personas como máximo, para que cada clase sea casi personal.</p></div>
     <div class="equipo">${EQUIPO.map(e => `
-      <div class="panel persona">
+      <div class="panel miembro">
         <div class="foto" aria-label="Foto de ${esc(e.nombre)}">${esc(iniciales(e.nombre))}<br>Foto</div>
         <h3>${esc(e.nombre)}</h3>
         <span class="pill">${esc(e.especialidad)}</span>
         <p class="small">${esc(e.texto)}</p>
-        <span class="estrellas" aria-hidden="true">★★★★★</span>
-        <span class="small muted">Valoraciones de sus clases: próximamente</span>
+        <div class="valoracion"><span class="estrellas" aria-hidden="true">★★★★★</span>
+        <span class="small muted">Valoraciones: próximamente</span></div>
       </div>`).join('')}</div>
     ${notaBoceto}
   </section>`;
