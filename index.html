@@ -564,7 +564,10 @@ nav.roles .corto{display:none}
 .modal-bg.show .modal{animation:aparecer .18s ease-out}
 @media (max-width:600px){
   /* Quiénes somos en el móvil: foto a la izquierda y texto a la derecha, para que quepan los tres. */
+.equipo{grid-template-columns:1fr}   /* una tarjeta por fila: con dos no cabe el texto */
 .miembro{grid-template-columns:56px 1fr;justify-items:start;text-align:left;column-gap:12px;row-gap:4px;padding:12px}
+.miembro>*{min-width:0}
+.miembro .pill{white-space:normal}
 .miembro .foto{width:56px;height:56px;font-size:10px;grid-row:span 5;align-self:start}
 .miembro h3{margin:0}
 /* El difuminado de la cabecera haría que la barra se colocara dentro de ella: en el móvil, cabecera sólida. */
