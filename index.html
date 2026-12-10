@@ -524,6 +524,57 @@ table{font-size:13px}
   .panel-head h2{font-size:16px}
   h1{font-size:15px}
 }
+
+/* =====================  MÓVIL CÓMODO  =====================
+   Consejos de diseño de apps móviles:
+   - pestañas abajo, al alcance del pulgar, con icono y texto;
+   - ventanas como "hoja" que sube desde abajo;
+   - agenda en lista en vez de rejillas estrechas;
+   - estados vacíos con icono, frase y acción;
+   - botones de al menos 36 px de alto para el dedo. */
+nav.roles button{display:inline-flex;align-items:center;gap:6px}
+nav.roles svg{width:15px;height:15px;flex:none;opacity:.75}
+nav.roles button[aria-pressed="true"] svg{opacity:1;color:var(--accent)}
+nav.roles .corto{display:none}
+.vacio-bonito{display:grid;justify-items:center;text-align:center;gap:6px;padding:28px 16px}
+.vacio-bonito .vacio-ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.vacio-bonito .vacio-ico svg{width:24px;height:24px}
+.vacio-bonito .btn{margin-top:6px}
+.ag-dia{display:grid;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.ag-dia:first-of-type{border-top:0}
+.ag-fecha{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.ag-fecha.hoy{color:var(--fk)}
+.ag-clase{display:flex;justify-content:space-between;gap:8px;align-items:center;font:inherit;color:inherit;text-align:left;cursor:pointer;
+  border:0;border-left:3px solid var(--rel);border-radius:6px;background:color-mix(in srgb,var(--rel) 12%,var(--surface));padding:10px 12px;min-height:44px}
+.ag-clase span{font-size:12px;color:var(--muted);white-space:nowrap}
+.ag-clase.pasada{opacity:.55}
+.ag-clase.cancel{border-left-color:var(--fk);background:var(--soft);opacity:.6;text-decoration:line-through}
+@keyframes subir{from{transform:translateY(100%)}to{transform:none}}
+@keyframes aparecer{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.modal-bg.show .modal{animation:aparecer .18s ease-out}
+@media (max-width:600px){
+  /* El difuminado de la cabecera haría que la barra se colocara dentro de ella: en el móvil, cabecera sólida. */
+  header.top{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface)}
+  /* Barra de pestañas flotante abajo */
+  nav.roles{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:12;width:auto;order:0;
+    display:flex;flex-wrap:nowrap;gap:2px;padding:6px;border-radius:22px;
+    background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+    box-shadow:0 8px 30px rgba(0,0,0,.18),0 0 0 .5px color-mix(in srgb,var(--ink) 12%,transparent)}
+  nav.roles button{flex:1;flex-direction:column;gap:2px;padding:6px 2px;border-radius:16px;font-size:10.5px;min-height:48px;color:var(--muted);justify-content:center}
+  nav.roles button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:none;color:var(--accent)}
+  nav.roles svg{width:21px;height:21px;opacity:1}
+  nav.roles .largo{display:none} nav.roles .corto{display:block;white-space:nowrap}
+  main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .top-in{padding:10px 16px}
+  /* Ventanas como hoja que sube desde abajo */
+  .modal-bg{place-items:end stretch;padding:0}
+  .modal{width:100%;max-height:88vh;border-radius:20px 20px 0 0;padding:28px 18px calc(20px + env(safe-area-inset-bottom));border:0}
+  .modal::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--line)}
+  .modal-bg.show .modal{animation:subir .25s cubic-bezier(.2,.8,.2,1)}
+  /* Botones cómodos para el dedo */
+  .btn{min-height:36px} .btn.sm{min-height:32px}
+}
+@media (prefers-reduced-motion:reduce){.modal-bg.show .modal{animation:none}}
 </style>
 <script>
 /* Ajustes de apariencia (pestaña Ajustes).
@@ -554,6 +605,7 @@ function aplicarAjustes() {
 }
 aplicarAjustes();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarAjustes);
+matchMedia('(max-width:600px)').addEventListener('change', () => window.render && render());
 </script>
 </head>
 <body>
@@ -787,6 +839,34 @@ async function actualizarSesion(sesion) {
   render();
   revisarRecordatorios();
 }
+
+// Iconos de las pestañas (dibujos SVG de líneas, como los del sistema).
+const ICONO = (() => {
+  const t = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const cal = '<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>';
+  return {
+    inicio: t('<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-5v6h-4A1.5 1.5 0 0 1 4 19z"/>'),
+    planes: t('<path d="M3.5 12.5 12 4h7.5v7.5L11 20a1.5 1.5 0 0 1-2.1 0l-5.4-5.4a1.5 1.5 0 0 1 0-2.1z"/><circle cx="15.5" cy="8.5" r="1.3"/>'),
+    donde: t('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+    equipo: t('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.5 3 5.2"/>'),
+    cliente: t(cal + '<path d="M7.5 14h3M7.5 17h6"/>'),
+    entrenador: t(cal + '<path d="M7.5 14h3M7.5 17h6"/>'),
+    reservar: t(cal + '<path d="M12 12.5v6M9 15.5h6"/>'),
+    pagos: t('<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h3"/>'),
+    ajustes: t('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+    eproponer: t('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+    eimpartidas: t('<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>'),
+    recepcion: t('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),
+    rclientes: t('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.5 3 5.2"/>'),
+    rentrenadores: t('<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5c.7-4 3.5-6 7-6s6.3 2 7 6"/><path d="m15.5 4.5 3-1.5"/>'),
+    ractividades: t('<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'),
+    ficha: t('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>'),
+  };
+})();
+// Nombre corto para la barra de abajo del móvil (el largo no cabe).
+const CORTO = { eproponer: 'Proponer', planes: 'Planes', donde: 'Dónde', equipo: 'Equipo', rentrenadores: 'Equipo', ractividades: 'Actividades', cliente: 'Horario', entrenador: 'Clases' };
+const botonPestana = (attr, id, txt, activa) =>
+  `<button type="button" ${attr}="${id}" aria-pressed="${activa}" aria-label="${esc(txt)}">${ICONO[id] || ''}<span class="largo">${esc(txt)}</span><span class="corto" aria-hidden="true">${esc(CORTO[id] || txt)}</span></button>`;
 
 function vistasDisponibles() {
   if (!U.sesion) return [];
@@ -1245,6 +1325,7 @@ const avisoBaja = () => { const b = cliDe(U.dniCliente)?.fecha_baja;
 
 // 1 · MI HORARIO: mis clases de la semana, el cupo del mes y la próxima clase.
 // Alto del horario: píxeles por minuto (menos en el móvil, para que quepa sin deslizar).
+const esMovil = () => matchMedia('(max-width:600px)').matches;
 const pxMin = () => matchMedia('(max-width:600px)').matches ? 0.42 : 0.55;
 function vistaCliente() {
   const dni = U.dniCliente, c = cliDe(dni), T = now(), y = T.getFullYear(), m = T.getMonth() + 1;
@@ -1281,7 +1362,9 @@ function vistaCliente() {
 // hora. Lo usan "Mi horario" (cliente) y "Mis clases" (entrenador).
 //   clases: las clases que se dibujan · abrir: atributo del botón de cada clase
 //   extra(cl): texto que se añade a la hora (por ejemplo "3/6 plazas")
-function horarioSemanal({ clases, saludo, nota, abrir, vacio, extra = () => '' }) {
+function horarioSemanal(op) {
+  if (esMovil()) return agendaSemanal(op);
+  const { clases, saludo, nota, abrir, vacio, extra = () => '' } = op;
   const T = now(), PX_MIN = pxMin();
   const M = addDays(mondayOf(T), UI.semanaH * 7), dias = [...Array(5)].map((_, i) => iso(addDays(M, i))), fin = addDays(M, 4);
   const deLaSemana = clases.filter(cl => cl.fecha >= dias[0] && cl.fecha <= dias[4]);
@@ -1315,6 +1398,34 @@ function horarioSemanal({ clases, saludo, nota, abrir, vacio, extra = () => '' }
       ${franja(...FRANJAS[1])}
       ${deLaSemana.length ? '' : `<div class="vacio">${vacio}</div>`}
     </div>
+  </section>`;
+}
+// En el móvil la rejilla de 5 columnas queda estrecha: se enseña como agenda,
+// un bloque por día con sus clases (barra de color, nombre y hora).
+function agendaSemanal({ clases, abrir, vacio: textoVacio, extra = () => '' }) {
+  const T = now(), M = addDays(mondayOf(T), UI.semanaH * 7), fin = addDays(M, 4);
+  const dias = [...Array(5)].map((_, i) => iso(addDays(M, i)));
+  const etiqueta = UI.semanaH === 0 ? 'Esta semana' : UI.semanaH === 1 ? 'La semana que viene' : UI.semanaH === -1 ? 'La semana pasada'
+    : UI.semanaH > 0 ? `Dentro de ${UI.semanaH} semanas` : `Hace ${-UI.semanaH} semanas`;
+  const manana = iso(addDays(T, 1));
+  const bloques = dias.map(d => {
+    const del = clases.filter(cl => cl.fecha === d).sort((a, b) => toMin(a.hora_inicio) - toMin(b.hora_inicio));
+    if (!del.length) return '';
+    const nombre = d === iso(T) ? 'Hoy' : d === manana ? 'Mañana' : mayus(fmtLarga(d));
+    return `<div class="ag-dia"><div class="ag-fecha ${d === iso(T) ? 'hoy' : ''}">${nombre}</div>${del.map(cl => {
+      const est = cl.estado !== 'programada' ? 'cancel' : inicioDe(cl) <= T ? 'pasada' : '';
+      return `<button class="ag-clase ${est}" ${abrir}="${cl.codigo_clase}"><b>${esc(actDe(cl.codigo_actividad).nombre)}</b>
+        <span class="num">${cl.hora_inicio}–${cl.hora_fin}${est === 'cancel' ? ' · cancelada' : extra(cl)}</span></button>`; }).join('')}</div>`;
+  }).join('');
+  return `
+  <section class="panel">
+    <div class="panel-head fila">
+      <div><h2>${etiqueta}</h2><span class="muted small">${M.getDate()} ${MESES[M.getMonth()].slice(0, 3)} – ${fin.getDate()} ${MESES[fin.getMonth()].slice(0, 3)}</span></div>
+      <div class="weeknav"><button class="btn sm" data-semana-h="-1" aria-label="Semana anterior">←</button>
+        <button class="btn sm" data-semana-h="0" ${UI.semanaH === 0 ? 'disabled' : ''}>Hoy</button>
+        <button class="btn sm" data-semana-h="1" aria-label="Semana siguiente">→</button></div>
+    </div>
+    ${bloques || vacio('cliente', 'Semana libre', textoVacio)}
   </section>`;
 }
 
@@ -1363,7 +1474,7 @@ function vistaReservar() {
       ${['Lun', 'Mar', 'Mié', 'Jue', 'Vie'].map(t => `<div class="dsem">${t}</div>`).join('')}
       ${semanas.map(s => [...Array(5)].map((_, i) => celda(addDays(s, i))).join('')).join('')}
     </div>
-    ${D.clases.some(cl => cl.fecha.startsWith(`${y}-${pad(m)}`)) ? '' : '<p class="muted" style="margin-top:10px">Los entrenadores aún no han publicado clases para este mes.</p>'}
+    ${D.clases.some(cl => cl.fecha.startsWith(`${y}-${pad(m)}`)) ? '' : vacio('reservar', 'Todavía no hay clases este mes', 'Los entrenadores aún no las han publicado. Vuelve en unos días.')}
   </section>`;
 }
 
@@ -1563,6 +1674,10 @@ function vistaAjustes() {
 }
 
 // Entrenador.
+// Estado vacío: icono, frase y (si hace falta) un botón para empezar.
+const vacio = (icono, titulo, texto, boton = '') => `<div class="vacio-bonito">
+  <span class="vacio-ico">${ICONO[icono] || ''}</span><b>${titulo}</b>${texto ? `<span class="small muted">${texto}</span>` : ''}${boton}</div>`;
+
 // ===== ENTRENADOR: Mis clases, Proponer clase, Impartidas =====
 const misClasesEnt = () => D.clases.filter(c => c.dni_entrenador === U.dniEntrenador).sort((a, b) => inicioDe(a) - inicioDe(b));
 const avisoBajaEnt = () => { const b = entDe(U.dniEntrenador).fecha_baja;
@@ -1674,7 +1789,7 @@ function vistaEImpartidas() {
         <div><b>${esc(actDe(cl.codigo_actividad).nombre)}</b><div class="small muted">${fmtLarga(cl.fecha)} · ${cl.hora_inicio}–${cl.hora_fin} · ${x.total ? `vinieron ${x.vinieron} de ${x.total}` : 'nadie apuntado'}</div></div>
         <span class="estrellas solo-pc" title="Valoraciones: próximamente" aria-label="Valoraciones: próximamente">★★★★★</span>
         <button class="btn sm" data-pasar-lista="${cl.codigo_clase}" ${x.total ? '' : 'disabled'}>Pasar lista</button></div>`; }).join('')
-      : '<p class="muted">Aún no has impartido clases.</p>'}</div>
+      : vacio('eimpartidas', 'Aún no has dado ninguna clase', 'Aquí aparecerán cuando terminen, para pasar lista.')}</div>
     ${paginas > 1 ? `<div class="paginas"><span>Página ${UI.pagImp + 1} de ${paginas}</span>
       <button class="btn sm" data-pag-imp="-1" ${UI.pagImp <= 0 ? 'disabled' : ''} aria-label="Página anterior">←</button>
       <button class="btn sm" data-pag-imp="1" ${UI.pagImp >= paginas - 1 ? 'disabled' : ''} aria-label="Página siguiente">→</button></div>` : ''}
@@ -1921,8 +2036,8 @@ function render() {
   // Sin sesión: las 4 pantallas públicas. Con sesión: las pestañas de cada papel.
   const vistas = vistasDisponibles();
   document.getElementById('roles').innerHTML = U.sesion
-    ? vistas.map(v => `<button type="button" data-vista="${v.id}" aria-pressed="${v.id === UI.vista}">${v.txt}</button>`).join('')
-    : PANTALLAS.map(p => `<button type="button" data-pantalla="${p.id}" aria-pressed="${p.id === pantallaActual()}">${p.txt}</button>`).join('');
+    ? vistas.map(v => botonPestana('data-vista', v.id, v.txt, v.id === UI.vista)).join('')
+    : PANTALLAS.map(p => botonPestana('data-pantalla', p.id, p.txt, p.id === pantallaActual())).join('');
   document.getElementById('who').innerHTML = U.sesion
     ? `<button class="perfil-btn" data-vista="ajustes" title="Ajustes">${avatar(32)}<span class="nombre">${esc(miNombre())}</span></button><button class="btn sm" data-salir>Salir</button>`
     : `<button class="btn sm primary" data-iniciar>Iniciar sesión</button>`;
