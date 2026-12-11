@@ -208,6 +208,9 @@ a.btn.primary{color:var(--on-accent)}
 .blk:hover{filter:brightness(.97)}
 .blk b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .blk span{font-size:11px;color:var(--muted);white-space:nowrap}
+/* Icono de la actividad delante del nombre: mide lo mismo que la letra (1em) y no cambia la altura de la línea. */
+.ico-act{width:1em;height:1em;vertical-align:-.14em;margin-right:.3em;color:var(--rel);flex:none}
+.cancel .ico-act{color:var(--muted)}
 .blk.cancel{border-left-color:var(--fk);background:var(--soft);text-decoration:line-through}
 .blk.pasada{opacity:.55}
 .vacio{grid-column:2/-1;text-align:center;padding:10px;color:var(--muted)}
@@ -944,6 +947,29 @@ const ICONO = (() => {
 })();
 // Nombre corto para la barra de abajo del móvil (el largo no cabe).
 const CORTO = { eproponer: 'Proponer', planes: 'Planes', donde: 'Dónde', equipo: 'Equipo', rentrenadores: 'Equipo', ractividades: 'Actividades', cliente: 'Horario', entrenador: 'Clases' };
+// Icono pequeño de cada actividad, según lo que se trabaja en la sesión.
+// Se elige por palabras del nombre (sin tildes ni mayúsculas), así también
+// sirve para las actividades nuevas que se creen: si no encaja ninguna, sale
+// un icono genérico de pulso. Mide 1em: ocupa lo mismo que una letra.
+const ICONO_ACT = [
+  // Embarazo: corazón (va antes que "fuerza" por "Fuerza para embarazadas").
+  [/embaraz|prenatal|maternidad/, '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>'],
+  // Lesiones / readaptación: tirita.
+  [/lesion|readapt|rehab|fisio/, '<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M10.6 10.6h.01M13.4 13.4h.01M10.6 13.4h.01M13.4 10.6h.01"/>'],
+  // Movilidad, core, estiramientos: flecha que gira.
+  [/movilidad|core|estira|flexib/, '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20.5 3.5v4.5H16"/>'],
+  // Yoga: flor de loto.
+  [/yoga|medita|relaja/, '<path d="M12 19.5c-2.6-2.4-3.2-6.4 0-11 3.2 4.6 2.6 8.6 0 11z"/><path d="M12 19.5C8 19.5 4 17.6 3 13.5c3.4 0 6.6 1.6 9 6zM12 19.5c4 0 8-1.9 9-6-3.4 0-6.6 1.6-9 6z"/>'],
+  // Pilates: pelota de pilates.
+  [/pilates/, '<circle cx="12" cy="12" r="8.5"/><path d="M4 10c4.5 2 11.5 2 16 0M5.5 16.5c4-1.6 9-1.6 13 0"/>'],
+  // Fuerza: mancuerna.
+  [/fuerza|pesas|halter|crossfit|potencia/, '<path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/>'],
+];
+const iconoActividad = nombre => {
+  const n = String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const d = (ICONO_ACT.find(([re]) => re.test(n)) || [, '<path d="M3 12h4l3-7 4 14 3-7h4"/>'])[1];
+  return `<svg class="ico-act" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+};
 const botonPestana = (attr, id, txt, activa) =>
   `<button type="button" ${attr}="${id}" aria-pressed="${activa}" aria-label="${esc(txt)}">${ICONO[id] || ''}<span class="largo">${esc(txt)}</span><span class="corto" aria-hidden="true">${esc(CORTO[id] || txt)}</span></button>`;
 
@@ -1512,7 +1538,7 @@ function vistaCliente() {
 //   extra(cl): texto que se añade a la hora (por ejemplo "3/6 plazas")
 function horarioSemanal(op) {
   if (esMovil()) return agendaSemanal(op);
-  const { clases, saludo, nota, abrir, vacio, extra = () => '' } = op;
+  const { clases, saludo, nota, abrir, vacio, extra = () => '', iconos = false } = op;
   const T = now(), PX_MIN = pxMin();
   const M = addDays(mondayOf(T), UI.semanaH * 7), dias = [...Array(5)].map((_, i) => iso(addDays(M, i))), fin = addDays(M, 4);
   const deLaSemana = clases.filter(cl => cl.fecha >= dias[0] && cl.fecha <= dias[4]);
@@ -1528,7 +1554,7 @@ function horarioSemanal(op) {
         .filter(cl => cl.fecha === d && toMin(cl.hora_inicio) >= toMin(ini) && toMin(cl.hora_inicio) < toMin(finF))
         .map(cl => { const est = cl.estado !== 'programada' ? 'cancel' : inicioDe(cl) <= T ? 'pasada' : '';
           return `<button class="blk ${est}" ${abrir}="${cl.codigo_clase}" style="top:${(toMin(cl.hora_inicio) - toMin(ini)) * PX_MIN}px;height:${(toMin(cl.hora_fin) - toMin(cl.hora_inicio)) * PX_MIN - 2}px"
-            title="${esc(actDe(cl.codigo_actividad).nombre)} · ${cl.hora_inicio}–${cl.hora_fin}"><b>${esc(actDe(cl.codigo_actividad).nombre)}</b><span>${cl.hora_inicio}–${cl.hora_fin}${est === 'cancel' ? ' · cancelada' : extra(cl)}</span></button>`; }).join('')}</div>`).join('');
+            title="${esc(actDe(cl.codigo_actividad).nombre)} · ${cl.hora_inicio}–${cl.hora_fin}"><b>${iconos ? iconoActividad(actDe(cl.codigo_actividad).nombre) : ''}${esc(actDe(cl.codigo_actividad).nombre)}</b><span>${cl.hora_inicio}–${cl.hora_fin}${est === 'cancel' ? ' · cancelada' : extra(cl)}</span></button>`; }).join('')}</div>`).join('');
   };
   return `
   <section class="panel">
@@ -1550,7 +1576,7 @@ function horarioSemanal(op) {
 }
 // En el móvil la rejilla de 5 columnas queda estrecha: se enseña como agenda,
 // un bloque por día con sus clases (barra de color, nombre y hora).
-function agendaSemanal({ clases, abrir, vacio: textoVacio, extra = () => '' }) {
+function agendaSemanal({ clases, abrir, vacio: textoVacio, extra = () => '', iconos = false }) {
   const T = now(), M = addDays(mondayOf(T), UI.semanaH * 7), fin = addDays(M, 4);
   const dias = [...Array(5)].map((_, i) => iso(addDays(M, i)));
   const etiqueta = UI.semanaH === 0 ? 'Esta semana' : UI.semanaH === 1 ? 'La semana que viene' : UI.semanaH === -1 ? 'La semana pasada'
@@ -1562,7 +1588,7 @@ function agendaSemanal({ clases, abrir, vacio: textoVacio, extra = () => '' }) {
     const nombre = d === iso(T) ? 'Hoy' : d === manana ? 'Mañana' : mayus(fmtLarga(d));
     return `<div class="ag-dia"><div class="ag-fecha ${d === iso(T) ? 'hoy' : ''}">${nombre}</div>${del.map(cl => {
       const est = cl.estado !== 'programada' ? 'cancel' : inicioDe(cl) <= T ? 'pasada' : '';
-      return `<button class="ag-clase ${est}" ${abrir}="${cl.codigo_clase}"><b>${esc(actDe(cl.codigo_actividad).nombre)}</b>
+      return `<button class="ag-clase ${est}" ${abrir}="${cl.codigo_clase}"><b>${iconos ? iconoActividad(actDe(cl.codigo_actividad).nombre) : ''}${esc(actDe(cl.codigo_actividad).nombre)}</b>
         <span class="num">${cl.hora_inicio}–${cl.hora_fin}${est === 'cancel' ? ' · cancelada' : extra(cl)}</span></button>`; }).join('')}</div>`;
   }).join('');
   return `
@@ -1863,7 +1889,7 @@ function vistaEntrenador() {
     </div>
   </section>
   ${horarioSemanal({
-    clases: mias, saludo: `Hola, ${e.nombre}`, nota: 'las clases que impartes', abrir: 'data-ver-mia',
+    clases: mias, saludo: `Hola, ${e.nombre}`, nota: 'las clases que impartes', abrir: 'data-ver-mia', iconos: true,
     extra: cl => ` · ${ocupadas(cl.codigo_clase)}/${AFORO}`,
     vacio: `No tienes clases esta semana. <button class="btn sm primary" data-vista="eproponer">Proponer una clase</button>`,
   })}`;
